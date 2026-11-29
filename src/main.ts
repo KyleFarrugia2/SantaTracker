@@ -85,11 +85,35 @@ function startTracker(): Tracker {
         if (!mapView.isFollowing()) mapView.centerOnSanta(santaStateAt(schedule, clock.time()));
       },
       onLogout: logoutAdmin,
+      onVisitorView: () => setVisitorView(true),
     });
     document.body.classList.add('is-admin');
     panelObserver.observe(document.querySelector('.dev-panel')!);
     // Handle for automated checks and console poking.
     Object.assign(window, { __santa: { schedule, clock, state: () => santaStateAt(schedule, clock.time()) } });
+  };
+
+  /**
+   * Admin "Visitor view": hide the dev panel and follow the real clock, so the page is
+   * exactly what visitors get. A small floating button brings the dev tools back.
+   */
+  let backBtn: HTMLButtonElement | null = null;
+  const setVisitorView = (on: boolean): void => {
+    document.body.classList.toggle('is-visitor-view', on);
+    if (on) {
+      clock.goLive();
+      if (!mapView.isFollowing()) mapView.centerOnSanta(santaStateAt(schedule, clock.time()));
+      if (!backBtn) {
+        backBtn = document.createElement('button');
+        backBtn.type = 'button';
+        backBtn.className = 'admin-btn visitor-exit';
+        backBtn.textContent = '🛠 Dev tools';
+        backBtn.title = 'Leave visitor view';
+        backBtn.addEventListener('click', () => setVisitorView(false));
+        app.appendChild(backBtn);
+      }
+    }
+    updateInsets();
   };
 
   const frame = (ts: number) => {

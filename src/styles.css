@@ -367,3 +367,8 @@ button, label, .dev-row { touch-action: manipulation; -webkit-tap-highlight-colo
 }
 @media (prefers-reduced-motion: reduce) { .lock-sleigh, .lock-slide.is-active { animation: none; } .lock { transition: none; } }
 .lock-music { margin-top: 14px; }
+
+/* Admin "Visitor view": dev panel hidden, small button to bring it back. */
+body.is-visitor-view .dev-panel { display: none; }
+.visitor-exit { display: none; }
+body.is-admin.is-visitor-view .visitor-exit { display: block; }

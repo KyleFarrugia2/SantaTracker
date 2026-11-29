@@ -12,6 +12,8 @@ export interface DevPanelHooks {
   onJump: () => void;
   /** Log out of admin (removes the panel). */
   onLogout: () => void;
+  /** Hide the dev tools and watch the site exactly as visitors see it. */
+  onVisitorView: () => void;
 }
 
 export class DevPanel {
@@ -35,6 +37,7 @@ export class DevPanel {
       <div class="dev-head">
         <span class="dev-tag">DEV</span>
         <span class="dev-title">Timeline</span>
+        <button type="button" class="dev-logout dev-visitor" title="See the site exactly as visitors do">👁 Visitor view</button>
         <button type="button" class="dev-logout" title="Log out of admin">Log out</button>
         <button type="button" class="dev-collapse" aria-expanded="true" title="Collapse panel">▾</button>
       </div>
@@ -127,7 +130,9 @@ export class DevPanel {
       const collapsed = this.root.classList.toggle('is-collapsed');
       collapse.setAttribute('aria-expanded', String(!collapsed));
       collapse.textContent = collapsed ? '▸' : '▾';
-    });    this.root.querySelector('.dev-logout')!.addEventListener('click', hooks.onLogout);
+    });
+    this.root.querySelector('.dev-logout:not(.dev-visitor)')!.addEventListener('click', hooks.onLogout);
+    this.root.querySelector('.dev-visitor')!.addEventListener('click', hooks.onVisitorView);
   }
 
   update(state: SantaState): void {
