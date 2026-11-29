@@ -1,21 +1,20 @@
 import './styles.css';
 import { SimClock } from './clock';
-import { ADMIN_LOGIN, UNLOCK, resolveTripYear } from './config';
+import { ADMIN_LOGIN, resolveTripYear, seasonFor } from './config';
 import { MapView } from './map/mapView';
 import { santaStateAt } from './route/position';
 import { buildSchedule } from './route/schedule';
-import { zonedToUtc } from './route/time';
 import { logoutAdmin, setupAdmin } from './ui/admin';
 import { showLock } from './ui/lock';
 import { setupMusic } from './ui/music';
 import { startSnow } from './ui/snow';
 import { Overlay } from './ui/overlay';
 
+const season = seasonFor();
 const schedule = buildSchedule(resolveTripYear());
 if (schedule.errors.length) console.error(`Route validation: ${schedule.errors.length} problem(s)\n` + schedule.errors.join('\n'));
 
 const app = document.getElementById('app')!;
-const unlockAt = zonedToUtc(schedule.year, UNLOCK.month, UNLOCK.day, UNLOCK.hour, UNLOCK.minute, UNLOCK.timeZone);
 startSnow(app);
 
 interface Tracker {
@@ -115,6 +114,14 @@ function start(): Tracker {
 if (ADMIN_LOGIN) setupAdmin(app, () => void start().enableDevTools());
 
 if (!tracker) {
-  if (Date.now() < unlockAt) removeLock = showLock(app, unlockAt, UNLOCK.label, () => start());
-  else start();
+  if (season.open) start();
+  else removeLock = showLock(app, season.opensAt, () => start());
 }
+
+// The season ends on Dec 28: visitors who still have the page open are sent back to
+// the lock screen (now counting down to next year). Admins keep their session.
+const closeTimer = window.setInterval(() => {
+  if (Date.now() < season.closesAt || !tracker) return;
+  window.clearInterval(closeTimer);
+  if (!document.body.classList.contains('is-admin')) location.reload();
+}, 10_000);

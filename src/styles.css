@@ -324,12 +324,29 @@ button, label, .dev-row { touch-action: manipulation; -webkit-tap-highlight-colo
   transition: opacity 0.6s ease;
 }
 .lock.is-leaving { opacity: 0; pointer-events: none; }
+
+/* Crossfading photo backdrop with a slow zoom, darkened so the card stays readable. */
+.lock-slides { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--night); }
+.lock-slide {
+  position: absolute; inset: 0; background: center / cover no-repeat;
+  opacity: 0; transition: opacity 1.6s ease; will-change: opacity, transform;
+}
+.lock-slide.is-active { opacity: 1; animation: lock-zoom 9s ease-out forwards; }
+@keyframes lock-zoom { from { transform: scale(1.02); } to { transform: scale(1.1); } }
+.lock-slides::after { /* vignette + night tint */
+  content: ''; position: absolute; inset: 0;
+  background:
+    radial-gradient(75% 65% at 50% 50%, rgba(7, 16, 34, 0.25), rgba(7, 16, 34, 0.8) 100%),
+    linear-gradient(180deg, rgba(7, 16, 34, 0.35), rgba(7, 16, 34, 0.55));
+}
+.lock { isolation: isolate; }
 .lock-card {
   position: relative; overflow: hidden; width: min(440px, 100%); text-align: center;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   padding: 30px 22px 22px; border-radius: 20px;
   background:
     radial-gradient(120% 80% at 100% 0%, rgba(63, 166, 107, 0.18), transparent 60%),
-    linear-gradient(180deg, var(--pine) 0%, var(--pine-deep) 100%);
+    linear-gradient(180deg, rgba(15, 59, 44, 0.9) 0%, rgba(10, 42, 31, 0.92) 100%);
   border: 1px solid var(--pine-line);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
@@ -342,12 +359,10 @@ button, label, .dev-row { touch-action: manipulation; -webkit-tap-highlight-colo
 .lock .launch-cell { padding: 10px 0 8px; border-radius: 12px; }
 .lock .launch-cell b { font-size: 38px; }
 .lock .launch-cell small { font-size: 10.5px; }
-.lock-when { margin: 16px 0 2px; font-size: 16px; font-weight: 800; color: var(--gold-soft); }
-.lock-local { margin: 0; font-size: 12.5px; color: var(--muted); }
-.lock-note { margin: 14px 0 0; font-size: 13px; color: var(--cream-dim); }
+.lock-note { margin: 16px 0 0; font-size: 13px; color: var(--cream-dim); }
 @media (max-width: 420px) {
   .lock h1 { font-size: 36px; }
   .lock .launch-cell b { font-size: 28px; }
   .lock-card { padding: 26px 14px 18px; }
 }
-@media (prefers-reduced-motion: reduce) { .lock-sleigh { animation: none; } .lock { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .lock-sleigh, .lock-slide.is-active { animation: none; } .lock { transition: none; } }

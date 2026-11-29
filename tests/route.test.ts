@@ -299,14 +299,24 @@ describe('clock: preview vs live', () => {
   });
 });
 
-describe('site unlock', () => {
-  it('unlocks on Dec 20 at 12:00 CET (11:00 UTC), before Santa launches', async () => {
-    const { UNLOCK } = await import('../src/config');
-    const { zonedToUtc } = await import('../src/route/time');
-    for (const year of [2026, 2027]) {
-      const at = zonedToUtc(year, UNLOCK.month, UNLOCK.day, UNLOCK.hour, UNLOCK.minute, UNLOCK.timeZone);
-      expect(at).toBe(Date.UTC(year, 11, 20, 11, 0));
-      expect(at).toBeLessThan(buildSchedule(year).start);
+describe('yearly season', () => {
+  it('opens Dec 20 12:00 CET, closes Dec 28 12:00 CET, and repeats every year', async () => {
+    const { seasonFor } = await import('../src/config');
+    for (const year of [2026, 2027, 2030]) {
+      const opens = Date.UTC(year, 11, 20, 11, 0);
+      const closes = Date.UTC(year, 11, 28, 11, 0);
+      expect(seasonFor(Date.UTC(year, 0, 1))).toEqual({ year, opensAt: opens, closesAt: closes, open: false });
+      expect(seasonFor(opens - 1).open).toBe(false);
+      expect(seasonFor(opens)).toMatchObject({ year, open: true });
+      expect(seasonFor(Date.UTC(year, 11, 24, 12)).open).toBe(true); // Christmas Eve
+      expect(seasonFor(closes - 1)).toMatchObject({ year, open: true });
+      // After closing: locked, counting down to next year's opening.
+      expect(seasonFor(closes)).toEqual({ year: year + 1, opensAt: Date.UTC(year + 1, 11, 20, 11), closesAt: Date.UTC(year + 1, 11, 28, 11), open: false });
+      expect(seasonFor(Date.UTC(year, 11, 31, 23, 59)).year).toBe(year + 1);
+      // The whole trip (launch to landing) happens while the site is open.
+      const sched = buildSchedule(year);
+      expect(sched.start).toBeGreaterThan(opens);
+      expect(sched.end).toBeLessThan(closes);
     }
   });
 });
