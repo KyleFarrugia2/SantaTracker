@@ -42,13 +42,16 @@ function player(): HTMLAudioElement {
   a.addEventListener('play', () => render());
   a.addEventListener('pause', () => render());
 
-  // Autoplay is usually refused until the visitor interacts: start on the first tap or key.
-  const onFirstGesture = (e: Event) => {
+  // Browsers refuse sound until the visitor interacts, so music is "on" but starts on the
+  // first tap / click / key press anywhere. Phones only grant this when the finger lifts
+  // (touchend / pointerup), so listen to all of them and keep trying until it plays.
+  const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
+  const onGesture = (e: Event) => {
     if ((e.target as Element | null)?.closest?.('.music-btn')) return; // the button handles its own click
     if (wanted && a.paused) tryPlay();
   };
-  window.addEventListener('pointerdown', onFirstGesture, { once: true, capture: true });
-  window.addEventListener('keydown', onFirstGesture, { once: true, capture: true });
+  GESTURES.forEach((g) => window.addEventListener(g, onGesture, { capture: true, passive: true }));
+  a.addEventListener('playing', () => GESTURES.forEach((g) => window.removeEventListener(g, onGesture, { capture: true })), { once: true });
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) a.pause();
@@ -74,15 +77,15 @@ export function setupMusic(button: HTMLButtonElement, trackUrl: string = TRACKS.
   const a = player();
   const label = button.querySelector('span')!;
 
+  // Shows the setting (on by default); playback follows on the first interaction.
   render = () => {
-    const playing = !a.paused;
-    button.setAttribute('aria-pressed', String(playing));
-    button.classList.toggle('is-on', playing);
-    label.textContent = playing ? 'Music on' : wanted ? 'Music (tap to start)' : 'Music off';
+    button.setAttribute('aria-pressed', String(wanted));
+    button.classList.toggle('is-on', wanted);
+    label.textContent = wanted ? 'Music on' : 'Music off';
   };
 
   const onClick = () => {
-    wanted = a.paused;
+    wanted = !wanted;
     writePref(wanted);
     if (wanted) tryPlay();
     else a.pause();
