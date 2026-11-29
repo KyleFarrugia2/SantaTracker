@@ -298,3 +298,15 @@ describe('clock: preview vs live', () => {
     expect(seconds).toBeLessThan(200);
   });
 });
+
+describe('site unlock', () => {
+  it('unlocks on Dec 20 at 12:00 CET (11:00 UTC), before Santa launches', async () => {
+    const { UNLOCK } = await import('../src/config');
+    const { zonedToUtc } = await import('../src/route/time');
+    for (const year of [2026, 2027]) {
+      const at = zonedToUtc(year, UNLOCK.month, UNLOCK.day, UNLOCK.hour, UNLOCK.minute, UNLOCK.timeZone);
+      expect(at).toBe(Date.UTC(year, 11, 20, 11, 0));
+      expect(at).toBeLessThan(buildSchedule(year).start);
+    }
+  });
+});

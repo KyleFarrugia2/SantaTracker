@@ -312,3 +312,42 @@ button, label, .dev-row { touch-action: manipulation; -webkit-tap-highlight-colo
   body .dev-panel { top: calc(8px + var(--safe-t)); bottom: calc(8px + var(--safe-b)); width: min(420px, calc(100vw - 280px - 170px - var(--safe-l) - var(--safe-r))); right: calc(8px + var(--safe-r)); }
   body .dev-readout { display: none; }
 }
+
+/* ---------- Lock screen (before the map unlocks) ---------- */
+.lock {
+  position: fixed; inset: 0; z-index: 800; display: grid; place-items: center; overflow-y: auto;
+  padding: calc(20px + var(--safe-t)) calc(16px + var(--safe-r)) calc(20px + var(--safe-b)) calc(16px + var(--safe-l));
+  background:
+    radial-gradient(90% 60% at 50% 110%, rgba(63, 166, 107, 0.25), transparent 70%),
+    radial-gradient(70% 50% at 50% -10%, rgba(242, 193, 78, 0.12), transparent 70%),
+    linear-gradient(180deg, #071022 0%, var(--night) 55%, #0c2038 100%);
+  transition: opacity 0.6s ease;
+}
+.lock.is-leaving { opacity: 0; pointer-events: none; }
+.lock-card {
+  position: relative; overflow: hidden; width: min(440px, 100%); text-align: center;
+  padding: 30px 22px 22px; border-radius: 20px;
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(63, 166, 107, 0.18), transparent 60%),
+    linear-gradient(180deg, var(--pine) 0%, var(--pine-deep) 100%);
+  border: 1px solid var(--pine-line);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.lock-card .ribbon { height: 10px; }
+.lock-sleigh { font-size: 40px; line-height: 1; margin-bottom: 6px; animation: sleigh 3s ease-in-out infinite; }
+@keyframes sleigh { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
+.lock h1 { margin: 0; font-family: var(--font-display); font-size: 44px; line-height: 1; color: var(--gold); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+.lock-label { margin: 16px 0 10px; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: var(--cream); }
+.lock .lock-count { display: grid; gap: 8px; margin: 0; }
+.lock .launch-cell { padding: 10px 0 8px; border-radius: 12px; }
+.lock .launch-cell b { font-size: 38px; }
+.lock .launch-cell small { font-size: 10.5px; }
+.lock-when { margin: 16px 0 2px; font-size: 16px; font-weight: 800; color: var(--gold-soft); }
+.lock-local { margin: 0; font-size: 12.5px; color: var(--muted); }
+.lock-note { margin: 14px 0 0; font-size: 13px; color: var(--cream-dim); }
+@media (max-width: 420px) {
+  .lock h1 { font-size: 36px; }
+  .lock .launch-cell b { font-size: 28px; }
+  .lock-card { padding: 26px 14px 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .lock-sleigh { animation: none; } .lock { transition: none; } }

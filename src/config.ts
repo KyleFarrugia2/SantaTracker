@@ -6,6 +6,13 @@
 export const ADMIN_LOGIN = true;
 
 /**
+ * Before this moment visitors only see the lock screen ("Take-off Map will unlock in").
+ * Dec 20, 12:00 CET (Europe/Paris is on CET, UTC+1, in December) of the trip year.
+ * Admins can still log in from the lock screen to preview the tracker.
+ */
+export const UNLOCK = { month: 12, day: 20, hour: 12, minute: 0, timeZone: 'Europe/Paris', label: '12:00 CET' } as const;
+
+/**
  * Which Christmas Eve to schedule. 'auto' uses the current UTC calendar year,
  * so after Dec 25 the trip stays complete until the new year rolls over.
  */
