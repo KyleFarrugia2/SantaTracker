@@ -1,4 +1,9 @@
-import trackUrl from '../../music/Google Santa Tracker Main Village Theme 2018-2023.mp3?url';
+// Web copy of "Take Off Music.mp3" (1 hour, re-encoded at 96 kbps so phones can stream it).
+import mainTheme from '../../music/Take Off Music (web).mp3?url';
+import waitingTheme from '../../music/Waiting Music Countdown.mp3?url';
+
+/** Tracker music once the site unlocks (loops), and the lock-screen countdown track. */
+export const TRACKS = { main: mainTheme, waiting: waitingTheme };
 
 const PREF_KEY = 'santa-tracker:music';
 
@@ -18,51 +23,83 @@ function writePref(on: boolean): void {
   }
 }
 
-/**
- * Looping background music with an on/off button. Browsers block audio until the
- * user interacts, so if autoplay is refused we start on the first click or key press.
+/*
+ * One audio element for the whole site. Browsers (iOS Safari especially) only let
+ * an element play after a tap, so switching tracks on the same element keeps the
+ * music going when the lock screen hands over to the tracker.
  */
-export function setupMusic(button: HTMLButtonElement): void {
-  const audio = new Audio(trackUrl);
-  audio.loop = true;
-  audio.volume = 0.45;
-  audio.preload = 'auto';
-  let wanted = readPref();
+let audio: HTMLAudioElement | null = null;
+let wanted = readPref();
+let track = '';
+let render: () => void = () => {};
+
+function player(): HTMLAudioElement {
+  if (audio) return audio;
+  const a = new Audio();
+  a.loop = true;
+  a.volume = 0.45;
+  a.preload = 'metadata'; // stream as it plays; the take-off track is an hour long
+  a.addEventListener('play', () => render());
+  a.addEventListener('pause', () => render());
+
+  // Autoplay is usually refused until the visitor interacts: start on the first tap or key.
+  const onFirstGesture = (e: Event) => {
+    if ((e.target as Element | null)?.closest?.('.music-btn')) return; // the button handles its own click
+    if (wanted && a.paused) tryPlay();
+  };
+  window.addEventListener('pointerdown', onFirstGesture, { once: true, capture: true });
+  window.addEventListener('keydown', onFirstGesture, { once: true, capture: true });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) a.pause();
+    else if (wanted && a.paused) tryPlay();
+  });
+  audio = a;
+  return a;
+}
+
+function tryPlay(): void {
+  audio?.play().then(
+    () => render(),
+    () => render(),
+  );
+}
+
+/**
+ * Looping background music with an on/off button that plays `trackUrl`. Calling it
+ * again (with a new button and track) takes over the same player. The on/off choice
+ * is remembered across visits. Returns a function that detaches the button.
+ */
+export function setupMusic(button: HTMLButtonElement, trackUrl: string = TRACKS.main): () => void {
+  const a = player();
   const label = button.querySelector('span')!;
 
-  const render = () => {
-    const playing = !audio.paused;
+  render = () => {
+    const playing = !a.paused;
     button.setAttribute('aria-pressed', String(playing));
     button.classList.toggle('is-on', playing);
     label.textContent = playing ? 'Music on' : wanted ? 'Music (tap to start)' : 'Music off';
   };
 
-  const tryPlay = () => audio.play().then(render, render);
-
-  const onFirstGesture = (e: Event) => {
-    if (button.contains(e.target as Node)) return; // the button handles its own click
-    if (wanted && audio.paused) tryPlay();
-  };
-  window.addEventListener('pointerdown', onFirstGesture, { once: true, capture: true });
-  window.addEventListener('keydown', onFirstGesture, { once: true, capture: true });
-
-  button.addEventListener('click', () => {
-    wanted = audio.paused;
+  const onClick = () => {
+    wanted = a.paused;
     writePref(wanted);
     if (wanted) tryPlay();
-    else {
-      audio.pause();
-      render();
-    }
-  });
+    else a.pause();
+    render();
+  };
+  button.addEventListener('click', onClick);
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) audio.pause();
-    else if (wanted && audio.paused) tryPlay();
-  });
-  audio.addEventListener('play', render);
-  audio.addEventListener('pause', render);
-
+  if (track !== trackUrl) {
+    const wasPlaying = !a.paused;
+    track = trackUrl;
+    a.src = trackUrl;
+    if (wasPlaying || wanted) tryPlay();
+  }
   render();
-  if (wanted) tryPlay();
+  if (wanted && a.paused) tryPlay();
+
+  return () => {
+    button.removeEventListener('click', onClick);
+  };
 }

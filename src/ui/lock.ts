@@ -3,6 +3,8 @@
  * crossfading slideshow of Christmas pictures. Counts down to `unlockAt` and
  * calls `onUnlock` the moment it is reached.
  */
+import { setupMusic, TRACKS } from './music';
+
 const SLIDES = Object.values(
   import.meta.glob<string>('../assets/slides/*.jpg', { eager: true, query: '?url', import: 'default' }),
 );
@@ -26,9 +28,11 @@ export function showLock(parent: HTMLElement, unlockAt: number, onUnlock: () => 
         <span class="launch-cell"><b data-u="s">00</b><small>secs</small></span>
       </div>
       <p class="lock-note">The elves are still loading the sleigh 🎁</p>
+      <button type="button" class="music-btn lock-music" aria-pressed="false" title="Toggle music">♪ <span>Music off</span></button>
     </div>`;
   parent.appendChild(el);
   const stopSlides = startSlideshow(el.querySelectorAll<HTMLElement>('.lock-slide'));
+  const stopMusic = setupMusic(el.querySelector<HTMLButtonElement>('.lock-music')!, TRACKS.waiting);
 
   const cell = (k: string) => el.querySelector<HTMLElement>(`[data-u="${k}"]`)!;
   const [d, h, m, s] = ['d', 'h', 'm', 's'].map(cell);
@@ -42,6 +46,7 @@ export function showLock(parent: HTMLElement, unlockAt: number, onUnlock: () => 
     removed = true;
     window.clearInterval(timer);
     stopSlides();
+    stopMusic(); // the tracker's button takes over the player and switches to the main theme
     el.classList.add('is-leaving');
     window.setTimeout(() => el.remove(), 600);
   };

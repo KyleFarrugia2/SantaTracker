@@ -366,3 +366,4 @@ button, label, .dev-row { touch-action: manipulation; -webkit-tap-highlight-colo
   .lock-card { padding: 26px 14px 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .lock-sleigh, .lock-slide.is-active { animation: none; } .lock { transition: none; } }
+.lock-music { margin-top: 14px; }
