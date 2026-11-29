@@ -1,0 +1,10 @@
+{
+  "_comment": "Time-zone rule changes newer than the tz database some runtimes ship with. From `since` (UTC ISO time) the zone uses the fixed `offsetMinutes`, whatever Intl reports. Used by the app (src/route/time.ts) and the planner (scripts/plan-route.mjs). Remove an entry once every supported browser carries the change.",
+  "zones": {
+    "Africa/Casablanca": { "since": "2026-09-20T01:00:00Z", "offsetMinutes": 0, "why": "Morocco: permanent UTC+0 from 20 Sept 2026" },
+    "Africa/El_Aaiun": { "since": "2026-09-20T01:00:00Z", "offsetMinutes": 0, "why": "Western Sahara follows Morocco" },
+    "America/Vancouver": { "since": "2026-03-08T10:00:00Z", "offsetMinutes": -420, "why": "British Columbia: permanent UTC-7 from March 2026" },
+    "America/Edmonton": { "since": "2026-03-08T09:00:00Z", "offsetMinutes": -360, "why": "Alberta: permanent UTC-6 in 2026" },
+    "America/Winnipeg": { "since": "2026-03-08T08:00:00Z", "offsetMinutes": -300, "why": "Manitoba: permanent UTC-5 in 2026" }
+  }
+}
