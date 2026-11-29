@@ -31,6 +31,9 @@ export class MapView {
   private lastIndexDrawn: number | null | undefined = undefined;
   private lastRouteKey = '';
   private follow = true;
+  /** Screen area covered by the dashboard / dev panel, so Santa is centred in what is left. */
+  private insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  private lastFollowTarget: L.LatLng | null = null;
   private onFollowChange: (on: boolean) => void = () => {};
 
   constructor(container: HTMLElement, private readonly schedule: Schedule) {
@@ -43,10 +46,13 @@ export class MapView {
       worldCopyJump: false,
       zoomControl: false,
       preferCanvas: true,
-      maxBounds: L.latLngBounds([-85, -1260], [85, 900]),
+      // North edge past the tiles' 85° limit so the North Pole launch site can be centred.
+      maxBounds: L.latLngBounds([-85, -1260], [88, 900]),
+      tapTolerance: 20,
       maxBoundsViscosity: 1,
     });
-    L.control.zoom({ position: 'bottomleft' }).addTo(this.map);
+    // Touch screens pinch to zoom; buttons only for mouse users.
+    if (!window.matchMedia('(pointer: coarse)').matches) L.control.zoom({ position: 'bottomleft' }).addTo(this.map);
     L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION, maxNativeZoom: 16, maxZoom: 19 }).addTo(this.map);
     this.map.createPane('labels').style.zIndex = '450'; // above route lines, below markers
     this.map.getPane('labels')!.style.pointerEvents = 'none';
@@ -109,10 +115,24 @@ export class MapView {
     if (notify) this.onFollowChange(on);
   }
 
+  setInsets(insets: { top: number; right: number; bottom: number; left: number }): void {
+    this.insets = insets;
+    this.lastFollowTarget = null;
+  }
+
+  /** Map centre that puts `latlng` in the middle of the uncovered part of the screen. */
+  private centerFor(latlng: L.LatLngExpression): L.LatLng {
+    const { top, right, bottom, left } = this.insets;
+    const shift = L.point((left - right) / 2, (top - bottom) / 2);
+    const z = this.map.getZoom();
+    return this.map.unproject(this.map.project(latlng, z).subtract(shift), z);
+  }
+
   /** Recentre on Santa once (used after a jump in the dev panel). */
   centerOnSanta(state: SantaState): void {
     const lon = nearestCopy(state.ulon, this.map.getCenter().lng);
-    this.map.panTo([state.lat, lon], { animate: true, duration: 0.6 });
+    this.lastFollowTarget = null;
+    this.map.panTo(this.centerFor([state.lat, lon]), { animate: true, duration: 0.6 });
   }
 
   update(state: SantaState): void {
@@ -122,9 +142,14 @@ export class MapView {
     this.santa.getElement()?.classList.toggle('is-delivering', state.phase === 'delivering');
 
     if (this.follow) {
-      const p = this.map.latLngToContainerPoint([state.lat, lon]);
-      const c = this.map.getSize().divideBy(2);
-      if (Math.abs(p.x - c.x) > 0.5 || Math.abs(p.y - c.y) > 0.5) this.map.panTo([state.lat, lon], { animate: false });
+      const target = this.centerFor([state.lat, lon]);
+      const z = this.map.getZoom();
+      const moved = (a: L.LatLng, b: L.LatLng) => this.map.project(a, z).distanceTo(this.map.project(b, z)) > 0.5;
+      // Skip when already there, or when the map edge clamps us and the target hasn't changed.
+      if (moved(target, this.map.getCenter()) && (!this.lastFollowTarget || moved(target, this.lastFollowTarget))) {
+        this.map.panTo(target, { animate: false });
+        this.lastFollowTarget = target;
+      }
     }
 
     // Trail up to Santa's current position. Skip redraws while he hasn't moved a pixel.

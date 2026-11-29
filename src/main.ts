@@ -21,6 +21,38 @@ const overlay = new Overlay(app, schedule, (on) => {
 });
 mapView.onFollow((on) => overlay.setFollow(on));
 setupMusic(document.querySelector<HTMLButtonElement>('.music-btn')!);
+
+/**
+ * Lay the map out around the floating panels so Follow keeps Santa in the middle
+ * of the visible map. Phones in portrait: the map starts below the card (Santa can
+ * never hide under it, even at the North Pole). Elsewhere: the card and dev panel
+ * float over the map and we offset the centre away from them.
+ */
+let mapTop = -1;
+function updateInsets(): void {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const card = document.querySelector('.overlay')?.getBoundingClientRect();
+  const stacked = !!card && card.width > w * 0.6; // phone portrait: card spans the width
+  const top = stacked ? Math.round(card!.bottom + 6) : 0;
+  if (top !== mapTop) {
+    mapTop = top;
+    document.documentElement.style.setProperty('--map-top', `${top}px`);
+    mapView.map.invalidateSize({ pan: false });
+  }
+  const insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  if (card && card.width && !stacked) insets.left = card.right;
+  const dev = document.querySelector('.dev-panel')?.getBoundingClientRect();
+  if (dev && dev.height > 80) {
+    if (dev.top > h * 0.3) insets.bottom = h - dev.top; // docked along the bottom
+    else insets.right = w - dev.left; // docked down the right side
+  }
+  mapView.setInsets(insets);
+}
+const panelObserver = new ResizeObserver(updateInsets);
+panelObserver.observe(document.querySelector('.overlay')!);
+window.addEventListener('resize', updateInsets);
+updateInsets();
 startSnow(app);
 
 let devPanel: { update(state: ReturnType<typeof santaStateAt>): void } | null = null;
@@ -40,6 +72,7 @@ async function enableDevTools(): Promise<void> {
     onLogout: logoutAdmin,
   });
   document.body.classList.add('is-admin');
+  panelObserver.observe(document.querySelector('.dev-panel')!);
   // Handle for automated checks and console poking.
   Object.assign(window, { __santa: { schedule, clock, state: () => santaStateAt(schedule, clock.time()) } });
 }

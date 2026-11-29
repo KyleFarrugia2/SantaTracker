@@ -23,11 +23,18 @@
   --text: var(--cream);
   --red: var(--cranberry-soft);
   --green: var(--holly);
+
+  /* iPhone notch / home bar (viewport-fit=cover) */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--night); color: var(--cream); font: 14px/1.4 var(--font); overflow: hidden; }
 #app, #map { position: fixed; inset: 0; }
+#map { top: var(--map-top, 0px); }
 #map, .leaflet-container { background: #10213a; font-family: var(--font); }
 
 /* Night-sky tint on the basemap: cool blue land and sea instead of flat grey. */
@@ -65,7 +72,7 @@ html, body { margin: 0; height: 100%; background: var(--night); color: var(--cre
 
 /* ---------- Dashboard card ---------- */
 .overlay {
-  position: fixed; top: 16px; left: 16px; z-index: 1000; width: min(330px, calc(100vw - 32px));
+  position: fixed; top: calc(16px + var(--safe-t)); left: calc(16px + var(--safe-l)); z-index: 1000; width: min(330px, calc(100vw - 32px));
   padding: 22px 16px 14px; border-radius: var(--radius); overflow: hidden;
   background:
     radial-gradient(120% 80% at 100% 0%, rgba(63, 166, 107, 0.18), transparent 60%),
@@ -155,19 +162,6 @@ html, body { margin: 0; height: 100%; background: var(--night); color: var(--cre
 .music-btn.is-on { color: var(--pine-deep); background: var(--gold); border-color: var(--gold); }
 .music-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
-/* Phone: compact card so the map stays visible. */
-@media (max-width: 720px) {
-  .overlay { top: 10px; left: 10px; width: calc(100vw - 20px); padding: 16px 12px 10px; }
-  .overlay h1 { font-size: 24px; }
-  .overlay-status { margin: 2px 0 8px; font-size: 12px; }
-  .eta { padding: 8px 10px; margin-bottom: 8px; }
-  .eta-time { font-size: 28px; }
-  .eta-city { font-size: 15px; }
-  .presents { padding: 6px 10px; margin-bottom: 0; }
-  .presents-value { font-size: 19px; }
-  .now { display: none; }
-  .overlay-toggles { margin-top: 8px; font-size: 13px; }
-}
 .presents-here:empty { display: none; }
 
 /* Delivered stop */
@@ -195,7 +189,7 @@ html, body { margin: 0; height: 100%; background: var(--night); color: var(--cre
 
 /* Admin button + login */
 .admin-btn {
-  position: fixed; right: 10px; bottom: 28px; z-index: 1000;
+  position: fixed; right: calc(10px + var(--safe-r)); bottom: calc(28px + var(--safe-b)); z-index: 1000;
   font: inherit; font-size: 12px; font-weight: 700; color: var(--cream-dim);
   background: rgba(10, 42, 31, 0.85); border: 1px solid var(--pine-line); border-radius: 999px;
   padding: 5px 12px; cursor: pointer; opacity: 0.75; transition: opacity 0.15s;
@@ -231,3 +225,90 @@ body.is-admin .admin-btn { display: none; } /* "Log out" lives in the dev panel 
 .admin-actions .admin-submit { background: var(--cranberry); border-color: var(--cranberry); color: #fff; }
 .admin-actions button:hover { filter: brightness(1.1); }
 .admin-actions button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* ---------- Touch, phones and tablets ---------- */
+html, body { -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+button, label, .dev-row { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.leaflet-bottom { padding-bottom: var(--safe-b); }
+.leaflet-left { padding-left: var(--safe-l); }
+.leaflet-right { padding-right: var(--safe-r); }
+
+/* Fingers need bigger targets than mouse pointers. */
+@media (pointer: coarse) {
+  .music-btn, .admin-btn { min-height: 36px; padding-inline: 14px; }
+  .toggle { min-height: 36px; }
+  .admin-form input { font-size: 16px; } /* stops iOS zooming into the field */
+  .admin-actions button { min-height: 40px; }
+}
+
+/* Tablets: keep the dev panel clear of the dashboard card. */
+@media (min-width: 721px) {
+  body .dev-panel { width: min(460px, calc(100vw - 378px - var(--safe-l) - var(--safe-r))); right: calc(16px + var(--safe-r)); }
+}
+
+/* Tall tablets (iPad portrait): dock the dev panel along the bottom, under the card. */
+@media (min-width: 721px) and (max-width: 1100px) and (orientation: portrait) {
+  body .dev-panel { top: auto; left: calc(16px + var(--safe-l)); right: calc(16px + var(--safe-r)); bottom: calc(16px + var(--safe-b)); width: auto; height: 38dvh; }
+  body .dev-panel.is-collapsed { height: auto; top: auto; bottom: calc(16px + var(--safe-b)); }
+  body .dev-readout div:nth-child(n + 3) { display: none; }
+}
+
+/* Phones (portrait): full-width compact card on top, map below. */
+@media (max-width: 720px) {
+  .overlay {
+    top: calc(8px + var(--safe-t)); left: calc(8px + var(--safe-l)); width: calc(100vw - 16px - var(--safe-l) - var(--safe-r));
+    padding: 15px 12px 10px; border-radius: 14px;
+  }
+  .ribbon { height: 6px; }
+  .overlay h1 { font-size: 22px; }
+  .mode-badge { font-size: 10px; padding: 3px 8px; }
+  .overlay-status { margin: 2px 0 8px; font-size: 11.5px; }
+  .eta { padding: 8px 10px; margin-bottom: 8px; border-radius: 10px; }
+  .eta::after { font-size: 17px; top: -9px; }
+  .eta-label, .presents-label { font-size: 9.5px; }
+  .eta-city { font-size: 15px; }
+  .eta-country { font-size: 12px; }
+  .eta-time { font-size: 26px; }
+  .eta-time small { font-size: 12px; }
+  .eta[data-phase='complete'] .eta-time { font-size: 24px; }
+  .eta-sub { font-size: 11px; }
+  .eta-bar { margin-top: 6px; height: 5px; }
+  .launch { gap: 5px; margin: 4px 0 3px; }
+  .launch-cell { padding: 4px 0 3px; border-radius: 8px; }
+  .launch-cell b { font-size: 20px; }
+  .launch-cell small { font-size: 8.5px; }
+  .presents { padding: 6px 10px; margin-bottom: 0; border-radius: 10px; }
+  .presents::after { font-size: 20px; right: 10px; }
+  .presents::before { right: 26px; width: 8px; }
+  .presents-value { font-size: 18px; }
+  .presents-here { font-size: 10.5px; padding-right: 40px; }
+  .now { display: none; }
+  .overlay-toggles { margin-top: 8px; font-size: 13px; }
+  .music-btn { font-size: 12px; }
+  .leaflet-control-attribution { font-size: 9px; max-width: 60vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .admin-btn { right: calc(8px + var(--safe-r)); }
+}
+
+/* Short screens (phones in landscape): narrow side card that never runs off-screen. */
+@media (max-height: 520px) and (min-width: 560px) {
+  .overlay {
+    top: calc(8px + var(--safe-t)); left: calc(8px + var(--safe-l)); width: 280px;
+    max-height: calc(100dvh - 16px - var(--safe-t) - var(--safe-b)); overflow-y: auto; overscroll-behavior: contain;
+    padding: 14px 12px 10px;
+  }
+  .overlay h1 { font-size: 22px; }
+  .overlay-status { margin: 2px 0 6px; font-size: 11px; }
+  .eta { padding: 7px 10px; margin-bottom: 7px; }
+  .eta-city { font-size: 14px; }
+  .eta-time { font-size: 24px; }
+  .eta-sub { font-size: 11px; }
+  .launch-cell b { font-size: 19px; }
+  .presents { padding: 5px 10px; margin-bottom: 0; }
+  .presents-value { font-size: 17px; }
+  .now { display: none; }
+  .overlay-toggles { margin-top: 7px; flex-wrap: wrap; gap: 6px 10px; font-size: 13px; }
+  .toggle, .music-btn { white-space: nowrap; }
+  .music-btn { font-size: 11.5px; }
+  body .dev-panel { top: calc(8px + var(--safe-t)); bottom: calc(8px + var(--safe-b)); width: min(420px, calc(100vw - 280px - 170px - var(--safe-l) - var(--safe-r))); right: calc(8px + var(--safe-r)); }
+  body .dev-readout { display: none; }
+}
