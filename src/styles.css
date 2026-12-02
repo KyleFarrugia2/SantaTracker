@@ -503,3 +503,181 @@ body.no-3d .view-switch button[data-view='3d'] { opacity: 0.45; }
   .santa-body { transition: none; }
   .santa .deer-a, .santa .deer-b, .santa .lantern-glow, .next-ring, .gift-pin .gift-svg { animation: none !important; }
 }
+
+/* ------------------------------------------------------------------ thank-you screen */
+/* After the goodbye lap: the site fades to black, then a festive thank-you appears. */
+.thanks {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: hidden;
+  background: #000;
+  opacity: 0;
+  transition: opacity 1.6s ease;
+  outline: none;
+  font-family: var(--font);
+  color: var(--cream);
+}
+.thanks.is-on { opacity: 1; }
+.thanks-sky {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 115%, #12305a 0%, #071428 45%, #01040a 100%);
+  opacity: 0;
+  animation: thanks-in 2s ease 1.6s forwards;
+}
+.thanks-star {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+  animation: thanks-twinkle 2.8s ease-in-out var(--d) infinite;
+}
+.thanks-moon {
+  position: absolute;
+  top: 9%;
+  right: 12%;
+  width: clamp(70px, 11vw, 130px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fffdf0, #f7e7b4 60%, #e8cf86);
+  box-shadow: 0 0 60px 18px rgba(247, 217, 139, 0.35);
+}
+.thanks-sleigh {
+  position: absolute;
+  top: 16%;
+  left: -20%;
+  width: clamp(120px, 16vw, 200px);
+  filter: drop-shadow(0 0 10px rgba(242, 193, 78, 0.6));
+  animation: thanks-fly 14s linear 2.5s infinite;
+}
+.thanks-sleigh-svg { width: 100%; height: auto; display: block; }
+.thanks-flake {
+  position: absolute;
+  top: -10px;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  animation: thanks-snow var(--t) linear var(--d) infinite;
+}
+.thanks-lights {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 46px;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  border-top: 2px solid #1f3a2a;
+  opacity: 0;
+  animation: thanks-in 1s ease 2.2s forwards;
+}
+.thanks-bulb {
+  width: 14px;
+  height: 22px;
+  margin-top: 8px;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: var(--c);
+  box-shadow: 0 0 14px 3px var(--c);
+  animation: thanks-glow 1.6s ease-in-out var(--d) infinite alternate;
+}
+.thanks-bulb:nth-child(even) { margin-top: 18px; }
+.thanks-hills {
+  position: absolute;
+  left: -5%;
+  right: -5%;
+  bottom: -40px;
+  height: 22vh;
+  background: radial-gradient(ellipse at 25% 100%, #f4f7ff 0 55%, transparent 56%),
+    radial-gradient(ellipse at 75% 100%, #e6edfb 0 60%, transparent 61%);
+  opacity: 0;
+  animation: thanks-in 2s ease 1.8s forwards;
+}
+.thanks-card {
+  position: relative;
+  max-width: 640px;
+  padding: clamp(24px, 4vw, 44px) clamp(20px, 4vw, 48px);
+  text-align: center;
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(15, 59, 44, 0.95), rgba(10, 42, 31, 0.95));
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 0 6px rgba(200, 16, 46, 0.55), 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 80px rgba(242, 193, 78, 0.25);
+  opacity: 0;
+  transform: translateY(16px) scale(0.97);
+  animation: thanks-card 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 2.4s forwards;
+}
+.thanks-card::before {
+  /* candy-cane ribbon across the top of the card */
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 24px;
+  right: 24px;
+  height: 8px;
+  border-radius: 0 0 6px 6px;
+  background: repeating-linear-gradient(-45deg, var(--cranberry) 0 10px, var(--cream) 10px 20px);
+}
+.thanks-tree { font-size: clamp(40px, 7vw, 64px); line-height: 1; }
+.thanks-title {
+  margin: 10px 0 12px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(32px, 6vw, 58px);
+  line-height: 1.1;
+  color: var(--gold);
+  text-shadow: 0 2px 0 #7a1020, 0 0 24px rgba(242, 193, 78, 0.45);
+}
+.thanks-msg {
+  margin: 0;
+  font-size: clamp(17px, 2.4vw, 22px);
+  line-height: 1.5;
+  color: var(--cream);
+}
+.thanks-wish {
+  display: block;
+  margin-top: 10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(24px, 4vw, 36px);
+  color: var(--cranberry-soft);
+  text-shadow: 0 0 12px rgba(226, 56, 79, 0.45);
+}
+.thanks-deco { margin-top: 16px; font-size: clamp(20px, 3vw, 28px); letter-spacing: 0.2em; }
+.thanks-close {
+  margin-top: 22px;
+  padding: 10px 20px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--gold);
+  font: 700 15px var(--font);
+  cursor: pointer;
+}
+.thanks-close:hover { background: rgba(242, 193, 78, 0.12); }
+.thanks-close:focus-visible, .thanks:focus-visible .thanks-card { outline: 3px solid var(--gold-soft); outline-offset: 3px; }
+
+@keyframes thanks-in { to { opacity: 1; } }
+@keyframes thanks-card { to { opacity: 1; transform: none; } }
+@keyframes thanks-twinkle { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes thanks-glow { from { filter: brightness(0.6); } to { filter: brightness(1.25); } }
+@keyframes thanks-fly {
+  0% { transform: translate(0, 0) rotate(-4deg); }
+  50% { transform: translate(70vw, -4vh) rotate(-6deg); }
+  100% { transform: translate(140vw, 2vh) rotate(-3deg); }
+}
+@keyframes thanks-snow { to { transform: translateY(105vh) translateX(30px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .thanks { transition: none; }
+  .thanks-sky, .thanks-lights, .thanks-hills, .thanks-card { animation: none; opacity: 1; transform: none; }
+  .thanks-star, .thanks-bulb, .thanks-flake { animation: none; }
+  .thanks-flake { display: none; }
+  .thanks-sleigh { animation: none; left: 8%; }
+}

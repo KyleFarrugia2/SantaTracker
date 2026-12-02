@@ -17,6 +17,7 @@ import { buildSchedule, loadRoute, type Schedule } from './route/schedule';
 import { formatUtc, zonedToUtc } from './route/time';
 import { logoutAdmin, setupAdmin } from './ui/admin';
 import { showLock } from './ui/lock';
+import { showThanks } from './ui/thanks';
 import { startSnow } from './ui/snow';
 import { setupMusic } from './ui/music';
 import { Overlay, type ViewKind } from './ui/overlay';
@@ -150,7 +151,8 @@ async function loadLiveSchedule(): Promise<Schedule> {
     const night = practiceWindows(year).find((w) => w.day === practiceDay);
     if (night) return buildPracticeSchedule(night);
   }
-  const preview = Number(params.get('practiceRoute'));
+  // Only when the URL asks for it: Number(null) is 0, which would turn every visit into a practice preview.
+  const preview = params.has('practiceRoute') ? Number(params.get('practiceRoute')) : NaN;
   if (Number.isInteger(preview) && preview >= 0 && preview <= 4) {
     return buildPracticeSchedule(previewPracticeWindow(year, preview), preview);
   }
@@ -343,6 +345,7 @@ async function startTracker(opts: { visitor?: boolean } = {}): Promise<Tracker> 
       },
       onLogout: logoutAdmin,
       onVisitorView: enterVisitorView,
+      onThanks: () => showThanks(app, { preview: true }),
       onPreviewPractice: (routeIndex) => {
         const url = new URL(location.href);
         url.searchParams.delete('practiceDay');
@@ -443,9 +446,22 @@ async function startTracker(opts: { visitor?: boolean } = {}): Promise<Tracker> 
     }
   }
 
+  // Season over: once the goodbye lap has landed, visitors get the thank-you screen.
+  // Admins with dev tools open preview it from the panel instead (Visitor view shows it too).
+  let thanksShown = false;
+  const maybeThanks = (): void => {
+    if (thanksShown || schedule.mode !== 'christmas' || schedule.goodbyeFromIndex == null) return;
+    if (clock.mode !== 'live' || clock.time() < schedule.end) return;
+    const body = document.body.classList;
+    if (body.contains('is-admin') && !body.contains('is-visitor-view')) return;
+    thanksShown = true;
+    showThanks(app);
+  };
+
   const paint = (): void => {
     try {
       clock.tick();
+      maybeThanks();
       const state = stateNow();
       view.update(state);
       overlay.update(state, clock.mode);

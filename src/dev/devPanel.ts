@@ -20,6 +20,8 @@ export interface DevPanelHooks {
   onLogout: () => void;
   /** Unlock the map as a normal visitor would see it right now (no admin UI). */
   onVisitorView: () => void;
+  /** Show the end-of-season thank-you screen (what visitors see after the goodbye lap). */
+  onThanks: () => void;
   /** Reload into a preview of one of the five practice circuits. */
   onPreviewPractice: (routeIndex: number) => void;
   /** Jump to a practice night, Christmas Eve, or the goodbye run. */
@@ -72,6 +74,7 @@ export class DevPanel {
                 <span class="dev-tag">DEV</span>
         <span class="dev-title">Timeline</span>
         <button type="button" class="dev-visitor" title="Preview the map as if it unlocked now for a visitor">👁 Visitor view</button>
+        <button type="button" class="dev-visitor dev-thanks" title="Preview the thank-you screen visitors see after the goodbye run">🎄 Thank-you screen</button>
         <button type="button" class="dev-logout" title="Log out of admin">Log out</button>
         <button type="button" class="dev-collapse" aria-expanded="true" title="Collapse panel">▾</button>
       </div>
@@ -235,7 +238,8 @@ export class DevPanel {
       collapse.textContent = collapsed ? '▸' : '▾';
     });
     this.root.querySelector('.dev-logout')!.addEventListener('click', hooks.onLogout);
-    this.root.querySelector('.dev-visitor')!.addEventListener('click', hooks.onVisitorView);
+    this.root.querySelector('.dev-visitor:not(.dev-thanks)')!.addEventListener('click', hooks.onVisitorView);
+    this.root.querySelector('.dev-thanks')!.addEventListener('click', hooks.onThanks);
     this.root.querySelectorAll<HTMLButtonElement>('.dev-practice-preview').forEach((btn) => {
       btn.addEventListener('click', () => hooks.onPreviewPractice(Number(btn.dataset.practice)));
     });
