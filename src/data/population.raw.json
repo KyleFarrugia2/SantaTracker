@@ -1,0 +1,1632 @@
+{
+ "refYear": 2025,
+ "wdiLastUpdated": "2026-11-11",
+ "countries": [
+  {
+   "name": "Afghanistan",
+   "iso3": "AFG",
+   "population": 43844111,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=AFG"
+  },
+  {
+   "name": "Albania",
+   "iso3": "ALB",
+   "population": 2349580,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ALB"
+  },
+  {
+   "name": "Algeria",
+   "iso3": "DZA",
+   "population": 47435312,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=DZA"
+  },
+  {
+   "name": "Andorra",
+   "iso3": "AND",
+   "population": 82904,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=AND"
+  },
+  {
+   "name": "Angola",
+   "iso3": "AGO",
+   "population": 39040039,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=AGO"
+  },
+  {
+   "name": "Antigua and Barbuda",
+   "iso3": "ATG",
+   "population": 94209,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ATG"
+  },
+  {
+   "name": "Argentina",
+   "iso3": "ARG",
+   "population": 45851378,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ARG"
+  },
+  {
+   "name": "Armenia",
+   "iso3": "ARM",
+   "population": 3086700,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ARM"
+  },
+  {
+   "name": "Australia",
+   "iso3": "AUS",
+   "population": 27614411,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=AUS"
+  },
+  {
+   "name": "Austria",
+   "iso3": "AUT",
+   "population": 9208163,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=AUT"
+  },
+  {
+   "name": "Azerbaijan",
+   "iso3": "AZE",
+   "population": 10246996,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=AZE"
+  },
+  {
+   "name": "Bahamas",
+   "iso3": "BHS",
+   "population": 403033,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BHS"
+  },
+  {
+   "name": "Bahrain",
+   "iso3": "BHR",
+   "population": 1600366,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BHR"
+  },
+  {
+   "name": "Bangladesh",
+   "iso3": "BGD",
+   "population": 175686899,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BGD"
+  },
+  {
+   "name": "Barbados",
+   "iso3": "BRB",
+   "population": 282623,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BRB"
+  },
+  {
+   "name": "Belarus",
+   "iso3": "BLR",
+   "population": 9085991,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BLR"
+  },
+  {
+   "name": "Belgium",
+   "iso3": "BEL",
+   "population": 11941781,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BEL"
+  },
+  {
+   "name": "Belize",
+   "iso3": "BLZ",
+   "population": 422924,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BLZ"
+  },
+  {
+   "name": "Benin",
+   "iso3": "BEN",
+   "population": 14814460,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BEN"
+  },
+  {
+   "name": "Bhutan",
+   "iso3": "BTN",
+   "population": 796682,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BTN"
+  },
+  {
+   "name": "Bolivia",
+   "iso3": "BOL",
+   "population": 12581843,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BOL"
+  },
+  {
+   "name": "Bosnia and Herzegovina",
+   "iso3": "BIH",
+   "population": 3140095,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BIH"
+  },
+  {
+   "name": "Botswana",
+   "iso3": "BWA",
+   "population": 2562122,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BWA"
+  },
+  {
+   "name": "Brazil",
+   "iso3": "BRA",
+   "population": 212812405,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BRA"
+  },
+  {
+   "name": "Brunei",
+   "iso3": "BRN",
+   "population": 466330,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BRN"
+  },
+  {
+   "name": "Bulgaria",
+   "iso3": "BGR",
+   "population": 6433302,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BGR"
+  },
+  {
+   "name": "Burkina Faso",
+   "iso3": "BFA",
+   "population": 24074580,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BFA"
+  },
+  {
+   "name": "Burundi",
+   "iso3": "BDI",
+   "population": 14390003,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BDI"
+  },
+  {
+   "name": "Cabo Verde",
+   "iso3": "CPV",
+   "population": 527326,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=CPV"
+  },
+  {
+   "name": "Cambodia",
+   "iso3": "KHM",
+   "population": 17847982,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KHM"
+  },
+  {
+   "name": "Cameroon",
+   "iso3": "CMR",
+   "population": 29879337,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=CMR"
+  },
+  {
+   "name": "Canada",
+   "iso3": "CAN",
+   "population": 41651653,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=CAN"
+  },
+  {
+   "name": "Central African Republic",
+   "iso3": "CAF",
+   "population": 5513282,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=CAF"
+  },
+  {
+   "name": "Chad",
+   "iso3": "TCD",
+   "population": 21003705,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=TCD"
+  },
+  {
+   "name": "Chile",
+   "iso3": "CHL",
+   "population": 19859921,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=CHL"
+  },
+  {
+   "name": "China",
+   "iso3": "CHN",
+   "population": 1406585000,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=CHN"
+  },
+  {
+   "name": "Colombia",
+   "iso3": "COL",
+   "population": 53425635,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=COL"
+  },
+  {
+   "name": "Comoros",
+   "iso3": "COM",
+   "population": 882847,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=COM"
+  },
+  {
+   "name": "Republic of the Congo",
+   "iso3": "COG",
+   "population": 6484437,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=COG"
+  },
+  {
+   "name": "Costa Rica",
+   "iso3": "CRI",
+   "population": 5152950,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=CRI"
+  },
+  {
+   "name": "Côte d'Ivoire",
+   "iso3": "CIV",
+   "population": 32711547,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=CIV"
+  },
+  {
+   "name": "Croatia",
+   "iso3": "HRV",
+   "population": 3876200,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=HRV"
+  },
+  {
+   "name": "Cuba",
+   "iso3": "CUB",
+   "population": 10937203,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=CUB"
+  },
+  {
+   "name": "Cyprus",
+   "iso3": "CYP",
+   "population": 1370754,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=CYP"
+  },
+  {
+   "name": "Czechia",
+   "iso3": "CZE",
+   "population": 10886878,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=CZE"
+  },
+  {
+   "name": "DR Congo",
+   "iso3": "COD",
+   "population": 112832473,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=COD"
+  },
+  {
+   "name": "Denmark",
+   "iso3": "DNK",
+   "population": 6009169,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=DNK"
+  },
+  {
+   "name": "Djibouti",
+   "iso3": "DJI",
+   "population": 1184076,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=DJI"
+  },
+  {
+   "name": "Dominica",
+   "iso3": "DMA",
+   "population": 65871,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=DMA"
+  },
+  {
+   "name": "Dominican Republic",
+   "iso3": "DOM",
+   "population": 11520487,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=DOM"
+  },
+  {
+   "name": "Ecuador",
+   "iso3": "ECU",
+   "population": 18289896,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ECU"
+  },
+  {
+   "name": "Egypt",
+   "iso3": "EGY",
+   "population": 118365995,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=EGY"
+  },
+  {
+   "name": "El Salvador",
+   "iso3": "SLV",
+   "population": 6365503,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=SLV"
+  },
+  {
+   "name": "Equatorial Guinea",
+   "iso3": "GNQ",
+   "population": 1938431,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=GNQ"
+  },
+  {
+   "name": "Eritrea",
+   "iso3": "ERI",
+   "population": 3607003,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ERI"
+  },
+  {
+   "name": "Estonia",
+   "iso3": "EST",
+   "population": 1366475,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=EST"
+  },
+  {
+   "name": "Eswatini",
+   "iso3": "SWZ",
+   "population": 1256174,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=SWZ"
+  },
+  {
+   "name": "Ethiopia",
+   "iso3": "ETH",
+   "population": 135472051,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ETH"
+  },
+  {
+   "name": "Fiji",
+   "iso3": "FJI",
+   "population": 933154,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=FJI"
+  },
+  {
+   "name": "Finland",
+   "iso3": "FIN",
+   "population": 5646436,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=FIN"
+  },
+  {
+   "name": "France",
+   "iso3": "FRA",
+   "population": 68720337,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=FRA"
+  },
+  {
+   "name": "Gabon",
+   "iso3": "GAB",
+   "population": 2593130,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=GAB"
+  },
+  {
+   "name": "Gambia",
+   "iso3": "GMB",
+   "population": 2822093,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=GMB"
+  },
+  {
+   "name": "Georgia",
+   "iso3": "GEO",
+   "population": 3935766,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=GEO"
+  },
+  {
+   "name": "Germany",
+   "iso3": "DEU",
+   "population": 83491249,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=DEU"
+  },
+  {
+   "name": "Ghana",
+   "iso3": "GHA",
+   "population": 35064272,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=GHA"
+  },
+  {
+   "name": "Greece",
+   "iso3": "GRC",
+   "population": 10413962,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=GRC"
+  },
+  {
+   "name": "Grenada",
+   "iso3": "GRD",
+   "population": 117303,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=GRD"
+  },
+  {
+   "name": "Guatemala",
+   "iso3": "GTM",
+   "population": 18687881,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=GTM"
+  },
+  {
+   "name": "Guinea",
+   "iso3": "GIN",
+   "population": 15099727,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=GIN"
+  },
+  {
+   "name": "Guinea-Bissau",
+   "iso3": "GNB",
+   "population": 2249515,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=GNB"
+  },
+  {
+   "name": "Guyana",
+   "iso3": "GUY",
+   "population": 835986,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=GUY"
+  },
+  {
+   "name": "Haiti",
+   "iso3": "HTI",
+   "population": 11906095,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=HTI"
+  },
+  {
+   "name": "Honduras",
+   "iso3": "HND",
+   "population": 11005850,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=HND"
+  },
+  {
+   "name": "Hungary",
+   "iso3": "HUN",
+   "population": 9514251,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=HUN"
+  },
+  {
+   "name": "Iceland",
+   "iso3": "ISL",
+   "population": 392404,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ISL"
+  },
+  {
+   "name": "India",
+   "iso3": "IND",
+   "population": 1463865525,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=IND"
+  },
+  {
+   "name": "Indonesia",
+   "iso3": "IDN",
+   "population": 285721236,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=IDN"
+  },
+  {
+   "name": "Iran",
+   "iso3": "IRN",
+   "population": 92417681,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=IRN"
+  },
+  {
+   "name": "Iraq",
+   "iso3": "IRQ",
+   "population": 47020774,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=IRQ"
+  },
+  {
+   "name": "Ireland",
+   "iso3": "IRL",
+   "population": 5484367,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=IRL"
+  },
+  {
+   "name": "Israel",
+   "iso3": "ISR",
+   "population": 10122800,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ISR"
+  },
+  {
+   "name": "Italy",
+   "iso3": "ITA",
+   "population": 58915656,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ITA"
+  },
+  {
+   "name": "Jamaica",
+   "iso3": "JAM",
+   "population": 2837077,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=JAM"
+  },
+  {
+   "name": "Japan",
+   "iso3": "JPN",
+   "population": 123366734,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=JPN"
+  },
+  {
+   "name": "Jordan",
+   "iso3": "JOR",
+   "population": 11520684,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=JOR"
+  },
+  {
+   "name": "Kazakhstan",
+   "iso3": "KAZ",
+   "population": 20843754,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KAZ"
+  },
+  {
+   "name": "Kenya",
+   "iso3": "KEN",
+   "population": 57532493,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KEN"
+  },
+  {
+   "name": "Kiribati",
+   "iso3": "KIR",
+   "population": 136488,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KIR"
+  },
+  {
+   "name": "Kuwait",
+   "iso3": "KWT",
+   "population": 4865298,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KWT"
+  },
+  {
+   "name": "Kyrgyzstan",
+   "iso3": "KGZ",
+   "population": 7343064,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KGZ"
+  },
+  {
+   "name": "Laos",
+   "iso3": "LAO",
+   "population": 7873046,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=LAO"
+  },
+  {
+   "name": "Latvia",
+   "iso3": "LVA",
+   "population": 1847785,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=LVA"
+  },
+  {
+   "name": "Lebanon",
+   "iso3": "LBN",
+   "population": 5849421,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=LBN"
+  },
+  {
+   "name": "Lesotho",
+   "iso3": "LSO",
+   "population": 2363325,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=LSO"
+  },
+  {
+   "name": "Liberia",
+   "iso3": "LBR",
+   "population": 5731206,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=LBR"
+  },
+  {
+   "name": "Libya",
+   "iso3": "LBY",
+   "population": 7458555,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=LBY"
+  },
+  {
+   "name": "Liechtenstein",
+   "iso3": "LIE",
+   "population": 41024,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=LIE"
+  },
+  {
+   "name": "Lithuania",
+   "iso3": "LTU",
+   "population": 2888774,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=LTU"
+  },
+  {
+   "name": "Luxembourg",
+   "iso3": "LUX",
+   "population": 686970,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=LUX"
+  },
+  {
+   "name": "Madagascar",
+   "iso3": "MDG",
+   "population": 32740678,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MDG"
+  },
+  {
+   "name": "Malawi",
+   "iso3": "MWI",
+   "population": 22216120,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MWI"
+  },
+  {
+   "name": "Malaysia",
+   "iso3": "MYS",
+   "population": 35977838,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MYS"
+  },
+  {
+   "name": "Maldives",
+   "iso3": "MDV",
+   "population": 529676,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MDV"
+  },
+  {
+   "name": "Mali",
+   "iso3": "MLI",
+   "population": 25198821,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MLI"
+  },
+  {
+   "name": "Malta",
+   "iso3": "MLT",
+   "population": 579704,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MLT"
+  },
+  {
+   "name": "Marshall Islands",
+   "iso3": "MHL",
+   "population": 36282,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MHL"
+  },
+  {
+   "name": "Mauritania",
+   "iso3": "MRT",
+   "population": 5315065,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MRT"
+  },
+  {
+   "name": "Mauritius",
+   "iso3": "MUS",
+   "population": 1243741,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MUS"
+  },
+  {
+   "name": "Mexico",
+   "iso3": "MEX",
+   "population": 131946900,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MEX"
+  },
+  {
+   "name": "Micronesia",
+   "iso3": "FSM",
+   "population": 113683,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=FSM"
+  },
+  {
+   "name": "Moldova",
+   "iso3": "MDA",
+   "population": 2360527,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MDA"
+  },
+  {
+   "name": "Monaco",
+   "iso3": "MCO",
+   "population": 38341,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MCO"
+  },
+  {
+   "name": "Mongolia",
+   "iso3": "MNG",
+   "population": 3568978,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MNG"
+  },
+  {
+   "name": "Montenegro",
+   "iso3": "MNE",
+   "population": 623129,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MNE"
+  },
+  {
+   "name": "Morocco",
+   "iso3": "MAR",
+   "population": 38430770,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MAR"
+  },
+  {
+   "name": "Mozambique",
+   "iso3": "MOZ",
+   "population": 35631653,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MOZ"
+  },
+  {
+   "name": "Myanmar",
+   "iso3": "MMR",
+   "population": 54850648,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MMR"
+  },
+  {
+   "name": "Namibia",
+   "iso3": "NAM",
+   "population": 3092816,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=NAM"
+  },
+  {
+   "name": "Nauru",
+   "iso3": "NRU",
+   "population": 12025,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=NRU"
+  },
+  {
+   "name": "Nepal",
+   "iso3": "NPL",
+   "population": 29618118,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=NPL"
+  },
+  {
+   "name": "Netherlands",
+   "iso3": "NLD",
+   "population": 18087633,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=NLD"
+  },
+  {
+   "name": "New Zealand",
+   "iso3": "NZL",
+   "population": 5324700,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=NZL"
+  },
+  {
+   "name": "Nicaragua",
+   "iso3": "NIC",
+   "population": 7007502,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=NIC"
+  },
+  {
+   "name": "Niger",
+   "iso3": "NER",
+   "population": 27917831,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=NER"
+  },
+  {
+   "name": "Nigeria",
+   "iso3": "NGA",
+   "population": 237527782,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=NGA"
+  },
+  {
+   "name": "North Korea",
+   "iso3": "PRK",
+   "population": 26571036,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=PRK"
+  },
+  {
+   "name": "North Macedonia",
+   "iso3": "MKD",
+   "population": 1820909,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MKD"
+  },
+  {
+   "name": "Norway",
+   "iso3": "NOR",
+   "population": 5610870,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=NOR"
+  },
+  {
+   "name": "Oman",
+   "iso3": "OMN",
+   "population": 5494691,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=OMN"
+  },
+  {
+   "name": "Pakistan",
+   "iso3": "PAK",
+   "population": 255219554,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=PAK"
+  },
+  {
+   "name": "Palau",
+   "iso3": "PLW",
+   "population": 17663,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=PLW"
+  },
+  {
+   "name": "Panama",
+   "iso3": "PAN",
+   "population": 4571189,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=PAN"
+  },
+  {
+   "name": "Papua New Guinea",
+   "iso3": "PNG",
+   "population": 10762817,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=PNG"
+  },
+  {
+   "name": "Paraguay",
+   "iso3": "PRY",
+   "population": 7013078,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=PRY"
+  },
+  {
+   "name": "Peru",
+   "iso3": "PER",
+   "population": 34576665,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=PER"
+  },
+  {
+   "name": "Philippines",
+   "iso3": "PHL",
+   "population": 116786962,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=PHL"
+  },
+  {
+   "name": "Poland",
+   "iso3": "POL",
+   "population": 36435861,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=POL"
+  },
+  {
+   "name": "Portugal",
+   "iso3": "PRT",
+   "population": 10804871,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=PRT"
+  },
+  {
+   "name": "Qatar",
+   "iso3": "QAT",
+   "population": 2972215,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=QAT"
+  },
+  {
+   "name": "Romania",
+   "iso3": "ROU",
+   "population": 19020271,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ROU"
+  },
+  {
+   "name": "Russia",
+   "iso3": "RUS",
+   "population": 143513328,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=RUS"
+  },
+  {
+   "name": "Rwanda",
+   "iso3": "RWA",
+   "population": 14569341,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=RWA"
+  },
+  {
+   "name": "Saint Kitts and Nevis",
+   "iso3": "KNA",
+   "population": 46922,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KNA"
+  },
+  {
+   "name": "Saint Lucia",
+   "iso3": "LCA",
+   "population": 180149,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=LCA"
+  },
+  {
+   "name": "Saint Vincent and the Grenadines",
+   "iso3": "VCT",
+   "population": 99924,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=VCT"
+  },
+  {
+   "name": "Samoa",
+   "iso3": "WSM",
+   "population": 219306,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=WSM"
+  },
+  {
+   "name": "San Marino",
+   "iso3": "SMR",
+   "population": 34109,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=SMR"
+  },
+  {
+   "name": "São Tomé and Príncipe",
+   "iso3": "STP",
+   "population": 240254,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=STP"
+  },
+  {
+   "name": "Saudi Arabia",
+   "iso3": "SAU",
+   "population": 36973555,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=SAU"
+  },
+  {
+   "name": "Senegal",
+   "iso3": "SEN",
+   "population": 18931966,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=SEN"
+  },
+  {
+   "name": "Serbia",
+   "iso3": "SRB",
+   "population": 6549143,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=SRB"
+  },
+  {
+   "name": "Seychelles",
+   "iso3": "SYC",
+   "population": 122730,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=SYC"
+  },
+  {
+   "name": "Sierra Leone",
+   "iso3": "SLE",
+   "population": 8819794,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=SLE"
+  },
+  {
+   "name": "Singapore",
+   "iso3": "SGP",
+   "population": 6111175,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=SGP"
+  },
+  {
+   "name": "Slovakia",
+   "iso3": "SVK",
+   "population": 5413813,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=SVK"
+  },
+  {
+   "name": "Slovenia",
+   "iso3": "SVN",
+   "population": 2130986,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=SVN"
+  },
+  {
+   "name": "Solomon Islands",
+   "iso3": "SLB",
+   "population": 838645,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=SLB"
+  },
+  {
+   "name": "Somalia",
+   "iso3": "SOM",
+   "population": 19654739,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=SOM"
+  },
+  {
+   "name": "South Africa",
+   "iso3": "ZAF",
+   "population": 64747319,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ZAF"
+  },
+  {
+   "name": "South Korea",
+   "iso3": "KOR",
+   "population": 51684564,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=KOR"
+  },
+  {
+   "name": "South Sudan",
+   "iso3": "SSD",
+   "population": 12188788,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=SSD"
+  },
+  {
+   "name": "Spain",
+   "iso3": "ESP",
+   "population": 49355143,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ESP"
+  },
+  {
+   "name": "Sri Lanka",
+   "iso3": "LKA",
+   "population": 21756000,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=LKA"
+  },
+  {
+   "name": "Sudan",
+   "iso3": "SDN",
+   "population": 51662147,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=SDN"
+  },
+  {
+   "name": "Suriname",
+   "iso3": "SUR",
+   "population": 639850,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=SUR"
+  },
+  {
+   "name": "Sweden",
+   "iso3": "SWE",
+   "population": 10596620,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=SWE"
+  },
+  {
+   "name": "Switzerland",
+   "iso3": "CHE",
+   "population": 9092436,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=CHE"
+  },
+  {
+   "name": "Syria",
+   "iso3": "SYR",
+   "population": 25620427,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=SYR"
+  },
+  {
+   "name": "Tajikistan",
+   "iso3": "TJK",
+   "population": 10786734,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=TJK"
+  },
+  {
+   "name": "Tanzania",
+   "iso3": "TZA",
+   "population": 70545865,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=TZA"
+  },
+  {
+   "name": "Thailand",
+   "iso3": "THA",
+   "population": 71619863,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=THA"
+  },
+  {
+   "name": "Timor-Leste",
+   "iso3": "TLS",
+   "population": 1418517,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=TLS"
+  },
+  {
+   "name": "Togo",
+   "iso3": "TGO",
+   "population": 8591626,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=TGO"
+  },
+  {
+   "name": "Tonga",
+   "iso3": "TON",
+   "population": 103742,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=TON"
+  },
+  {
+   "name": "Trinidad and Tobago",
+   "iso3": "TTO",
+   "population": 1367764,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=TTO"
+  },
+  {
+   "name": "Tunisia",
+   "iso3": "TUN",
+   "population": 12348573,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=TUN"
+  },
+  {
+   "name": "Türkiye",
+   "iso3": "TUR",
+   "population": 85878556,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=TUR"
+  },
+  {
+   "name": "Turkmenistan",
+   "iso3": "TKM",
+   "population": 7618847,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=TKM"
+  },
+  {
+   "name": "Tuvalu",
+   "iso3": "TUV",
+   "population": 9492,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=TUV"
+  },
+  {
+   "name": "Uganda",
+   "iso3": "UGA",
+   "population": 51384894,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=UGA"
+  },
+  {
+   "name": "Ukraine",
+   "iso3": "UKR",
+   "population": 38980376,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=UKR"
+  },
+  {
+   "name": "United Arab Emirates",
+   "iso3": "ARE",
+   "population": 11513149,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ARE"
+  },
+  {
+   "name": "United Kingdom",
+   "iso3": "GBR",
+   "population": 69487000,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=GBR"
+  },
+  {
+   "name": "United States",
+   "iso3": "USA",
+   "population": 341784857,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=USA"
+  },
+  {
+   "name": "Uruguay",
+   "iso3": "URY",
+   "population": 3384688,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=URY"
+  },
+  {
+   "name": "Uzbekistan",
+   "iso3": "UZB",
+   "population": 37053428,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=UZB"
+  },
+  {
+   "name": "Vanuatu",
+   "iso3": "VUT",
+   "population": 335169,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=VUT"
+  },
+  {
+   "name": "Venezuela",
+   "iso3": "VEN",
+   "population": 28516896,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=VEN"
+  },
+  {
+   "name": "Vietnam",
+   "iso3": "VNM",
+   "population": 101598527,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=VNM"
+  },
+  {
+   "name": "Yemen",
+   "iso3": "YEM",
+   "population": 41773878,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=YEM"
+  },
+  {
+   "name": "Zambia",
+   "iso3": "ZMB",
+   "population": 21913874,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ZMB"
+  },
+  {
+   "name": "Zimbabwe",
+   "iso3": "ZWE",
+   "population": 16950795,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ZWE"
+  },
+  {
+   "name": "Palestine",
+   "iso3": "PSE",
+   "population": 5413596,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=PSE"
+  },
+  {
+   "name": "Vatican City",
+   "iso3": "VAT",
+   "population": 501,
+   "year": 2025,
+   "source": "UN DESA, World Population Prospects 2024 (medium variant), as tabulated by statisticstimes.com; the World Bank publishes no figure for the Holy See",
+   "url": "https://statisticstimes.com/demographics/country/holy-see-population.php"
+  }
+ ],
+ "territories": [
+  {
+   "name": "Hong Kong",
+   "iso3": "HKG",
+   "population": 7498900,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=HKG"
+  },
+  {
+   "name": "Puerto Rico",
+   "iso3": "PRI",
+   "population": 3184835,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=PRI"
+  },
+  {
+   "name": "Guam",
+   "iso3": "GUM",
+   "population": 168999,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=GUM"
+  },
+  {
+   "name": "American Samoa",
+   "iso3": "ASM",
+   "population": 46029,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ASM"
+  },
+  {
+   "name": "New Caledonia",
+   "iso3": "NCL",
+   "population": 295333,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=NCL"
+  },
+  {
+   "name": "French Polynesia",
+   "iso3": "PYF",
+   "population": 282465,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=PYF"
+  },
+  {
+   "name": "Greenland",
+   "iso3": "GRL",
+   "population": 56831,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=GRL"
+  },
+  {
+   "name": "Faroe Islands",
+   "iso3": "FRO",
+   "population": 54900,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=FRO"
+  }
+ ]
+}

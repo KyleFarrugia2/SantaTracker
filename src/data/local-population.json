@@ -1,0 +1,24 @@
+{
+  "_note": "Sourced local (island / city) populations, keyed by stop id. Stops not listed here have no sourced local figure and show it blank. Local figures are shown at the stop; they never add to the world total (see src/route/plan.ts: population served).",
+  "kiritimati": {
+    "population": 7369,
+    "year": 2020,
+    "area": "Kiritimati (Christmas Island), Line Islands",
+    "source": "Kiribati 2020 Population and Housing Census (7 Nov 2020), Kiribati National Statistics Office via PRISM, as tabulated by citypopulation.de",
+    "url": "https://citypopulation.de/en/kiribati/cities/linephoenix/"
+  },
+  "kanton": {
+    "population": 41,
+    "year": 2020,
+    "area": "Kanton (Tebaronga village), Phoenix Islands",
+    "source": "Kiribati 2020 Population and Housing Census (7 Nov 2020), Kiribati National Statistics Office via PRISM, as tabulated by citypopulation.de",
+    "url": "https://citypopulation.de/en/kiribati/cities/linephoenix/"
+  },
+  "south-tarawa": {
+    "population": 63439,
+    "year": 2020,
+    "area": "South Tarawa urban area (Betio to Tanaea)",
+    "source": "Kiribati 2020 Population and Housing Census (7 Nov 2020), as cited in Wikipedia: South Tarawa",
+    "url": "https://en.wikipedia.org/wiki/South_Tarawa"
+  }
+}

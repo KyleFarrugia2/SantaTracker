@@ -1,6 +1,7 @@
-/** Gentle snowfall drawn on a canvas above the map. Skipped for reduced-motion users. */
-export function startSnow(parent: HTMLElement): void {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+/** Gentle snowfall on a canvas (lock screen). Skipped for reduced-motion users. Returns a stop function. */
+export function startSnow(parent: HTMLElement): () => void {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
+  let running = true;
   const canvas = document.createElement('canvas');
   canvas.className = 'snow';
   canvas.setAttribute('aria-hidden', 'true');
@@ -23,6 +24,7 @@ export function startSnow(parent: HTMLElement): void {
 
   let last = performance.now();
   const frame = (now: number) => {
+    if (!running) return;
     const dt = Math.min(50, now - last) / 16.7;
     last = now;
     ctx.clearRect(0, 0, w, h);
@@ -43,4 +45,9 @@ export function startSnow(parent: HTMLElement): void {
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+  return () => {
+    running = false;
+    window.removeEventListener('resize', resize);
+    canvas.remove();
+  };
 }

@@ -5,7 +5,9 @@ import './devPanel.css';
 import { PREVIEW_SPEEDS, type SimClock } from '../clock';
 import type { SantaState } from '../route/position';
 import type { Schedule } from '../route/schedule';
-import { formatDuration, formatLocal, formatOffset, formatUtc } from '../route/time';
+import { formatDuration, formatOffset, formatUtc } from '../route/time';
+
+const NUM = new Intl.NumberFormat('en-US');
 
 export interface DevPanelHooks {
   /** Called after a jump (stop click) so the map can recentre on Santa. */
@@ -31,13 +33,13 @@ export class DevPanel {
 
   constructor(parent: HTMLElement, private readonly schedule: Schedule, private readonly clock: SimClock, hooks: DevPanelHooks) {
     const s = schedule;
+    const r = s.report;
     this.root = document.createElement('aside');
     this.root.className = 'dev-panel';
     this.root.innerHTML = `
       <div class="dev-head">
-        <span class="dev-tag">DEV</span>
-        <span class="dev-title">Timeline</span>
-        <button type="button" class="dev-visitor" title="See the site exactly as visitors do">👁 Visitor view</button>
+                <span class="dev-title">Timeline</span>
+        <button type="button" class="dev-visitor" title="See the site exactly as visitors do">Visitor view</button>
         <button type="button" class="dev-logout" title="Log out of admin">Log out</button>
         <button type="button" class="dev-collapse" aria-expanded="true" title="Collapse panel">▾</button>
       </div>
@@ -54,16 +56,17 @@ export class DevPanel {
         <dl class="dev-readout">
           <div><dt>Simulated</dt><dd class="dev-simtime"></dd></div>
           <div><dt>Leg</dt><dd class="dev-leg"></dd></div>
-          <div><dt>Coverage</dt><dd><strong>${s.coveredCountries}/${s.totalCountries} scheduled</strong> · ${s.waypointStops} optional waypoint${s.waypointStops === 1 ? '' : 's'}</dd></div>
+          <div><dt>Coverage</dt><dd><strong>${s.coveredCountries}/${s.totalCountries} countries</strong> · ${s.deliveryStops} stops · ${s.territories} territories · ${s.dropped.length} optional dropped</dd></div>
+          <div><dt>Window</dt><dd>${r.inWindow}/${r.stops} in 22:45–00:00 · <strong>${r.withinNearTarget}</strong> within ±${r.nearTargetMinutes} min of 23:10 · <span class="${r.misses.length ? 'dev-bad' : 'dev-ok'}">${r.misses.length} missed</span></dd></div>
           <div><dt>Checks</dt><dd class="${s.errors.length ? 'dev-bad' : 'dev-ok'}">${
-            s.errors.length ? `${s.errors.length} problem${s.errors.length === 1 ? '' : 's'} (see console)` : 'Countries once · local windows · UTC order ✓'
+            s.errors.length ? `${s.errors.length} problem${s.errors.length === 1 ? '' : 's'} (see console)` : 'Coverage · order · flight times · windows ✓'
           }</dd></div>
-          <div><dt>Presents</dt><dd>${new Intl.NumberFormat('en-US').format(s.totalPresents)} total (population-weighted)</dd></div>
-          <div><dt>Window</dt><dd>Arrivals 22:30–00:00 local · 30 s delivery per stop</dd></div>
+          <div><dt>Flight</dt><dd>${NUM.format(s.cruiseKmh)} km/h cruise · ${NUM.format(Math.round(r.totalFlightKm))} km total</dd></div>
+          <div><dt>Presents</dt><dd>${NUM.format(s.totalPresents)} (= sum of national figures)</dd></div>
         </dl>
         ${s.errors.length ? `<ul class="dev-errors">${s.errors.slice(0, 20).map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>` : ''}
-        ${s.warnings.length ? `<ul class="dev-errors dev-warnings">${s.warnings.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>` : ''}
-        <div class="dev-list-head" aria-hidden="true"><span>#</span><span>Stop</span><span>Local</span><span>Offset</span><span>UTC</span></div>
+        ${r.misses.length ? `<ul class="dev-errors">${r.misses.map((m) => `<li>${escapeHtml(`${m.city}, ${m.country}: ${m.localArrival} local, ${m.reason}`)}</li>`).join('')}</ul>` : ''}
+        <div class="dev-list-head" aria-hidden="true"><span>#</span><span>Stop</span><span>Local</span><span>Flight</span><span>Deliv.</span><span>UTC</span></div>
         <ol class="dev-list"></ol>
       </div>`;
     parent.appendChild(this.root);
@@ -79,14 +82,18 @@ export class DevPanel {
     const frag = document.createDocumentFragment();
     for (const st of s.stops) {
       const li = document.createElement('li');
-      li.className = 'dev-row' + (st.waypoint ? ' is-waypoint' : '') + (st.origin || st.home ? ' is-origin' : '');
+      const edge = st.role === 'origin' || st.role === 'home';
+      li.className = 'dev-row' + (st.role === 'regional' ? ' is-regional' : '') + (edge ? ' is-origin' : '');
       li.tabIndex = 0;
       li.dataset.index = String(st.index);
+      const tag = st.role === 'origin' ? 'launch' : st.role === 'home' ? 'home' : st.role === 'regional' ? 'regional' : st.role === 'territory' ? 'territory' : '';
+      const near = !edge && Math.abs(st.minutesFromTarget) <= r.nearTargetMinutes;
       li.innerHTML = `
-        <span class="c-num">${st.index + 1}</span>
-        <span class="c-stop"><span class="c-city">${escapeHtml(st.city)}</span><span class="c-country">${escapeHtml(st.country)}${st.waypoint ? ' <em>waypoint</em>' : ''}${st.origin ? ' <em>launch</em>' : ''}${st.home ? ' <em>home</em>' : ''}</span></span>
-        <span class="c-local">${st.origin || st.home ? '—' : formatLocal(st.utc, st.timeZone).slice(-5)}</span>
-        <span class="c-off">${st.origin || st.home ? '—' : formatOffset(st.offset).replace('UTC', '')}</span>
+        <span class="c-num">${st.index}</span>
+        <span class="c-stop"><span class="c-city">${escapeHtml(st.city)}</span><span class="c-country">${escapeHtml(st.country)}${tag ? ` <em>${tag}</em>` : ''}</span></span>
+        <span class="c-local${near ? ' is-near' : ''}" title="${edge ? '' : `${st.minutesFromTarget >= 0 ? '+' : ''}${st.minutesFromTarget} min from 23:10 · ${formatOffset(st.utcOffset)}`}">${edge ? '—' : st.localArrival.slice(0, 5)}</span>
+        <span class="c-off">${st.index ? formatDuration(st.flightMs) : '—'}</span>
+        <span class="c-del">${edge ? '—' : st.deliverySeconds + 's'}</span>
         <span class="c-utc">${formatUtc(st.utc)}</span>`;
       this.rows.push(li);
       frag.appendChild(li);
@@ -152,12 +159,12 @@ export class DevPanel {
     const stops = this.schedule.stops;
     this.legInfo.textContent =
       state.phase === 'prelaunch'
-        ? `Before launch · holding at #1 ${stops[0].city}`
+        ? `Before launch · at the ${stops[0].city}`
         : state.phase === 'complete'
-          ? `Finished · landed home at #${stops.length} ${stops[stops.length - 1].city}`
-          : state.phase === 'delivering'
-            ? `Delivering at #${state.lastIndex! + 1} ${stops[state.lastIndex!].city}${state.nextIndex !== null ? ` → next #${state.nextIndex + 1} ${stops[state.nextIndex].city}` : ''}`
-            : `#${state.lastIndex! + 1} ${stops[state.lastIndex!].city} → #${state.nextIndex! + 1} ${stops[state.nextIndex!].city}`;
+          ? `Finished · landed at the ${stops[stops.length - 1].city}`
+          : state.phase === 'flying'
+            ? `#${state.lastIndex} ${stops[state.lastIndex!].city} → #${state.nextIndex} ${stops[state.nextIndex!].city} (${state.stage})`
+            : `${state.phase === 'delivering' ? 'Delivering' : 'Waiting'} at #${state.lastIndex} ${stops[state.lastIndex!].city} → next #${state.nextIndex} ${stops[state.nextIndex!].city}`;
 
     this.rows.forEach((r, i) => {
       r.classList.toggle('is-visited', state.lastIndex !== null && i <= state.lastIndex);

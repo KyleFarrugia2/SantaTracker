@@ -1,51 +1,58 @@
-import { DELIVERY_MS, type Schedule } from './schedule';
+import { bearing, slerp, unwrapNear } from './geo';
+import type { Schedule } from './schedule';
 
 /**
- * prelaunch  – before the North Pole departure; held at the first entry.
- * delivering – parked at a stop for its delivery time (arrival .. departure).
- * flying     – between one stop's departure and the next stop's arrival.
- * complete   – Santa has landed back at the North Pole (the final `home` entry).
+ * prelaunch  – before the North Pole takeoff.
+ * flying     – on a leg between two stops (stage: departure climb, cruise, arrival descent).
+ * delivering – at a stop, dropping presents (arrival .. departure).
+ * waiting    – delivery done, parked until the next takeoff (Santa waits for midnight to
+ *              move west into the next time zone).
+ * complete   – landed back at the North Pole.
  */
-export type Phase = 'prelaunch' | 'delivering' | 'flying' | 'complete';
+export type Phase = 'prelaunch' | 'flying' | 'delivering' | 'waiting' | 'complete';
+export type FlightStage = 'departure' | 'cruise' | 'arrival';
 
 export interface SantaState {
   phase: Phase;
+  stage: FlightStage | null;
   time: number;
   lat: number;
   /** Unwrapped longitude (continuous along the route, may exceed ±180). */
   ulon: number;
-  /** Stop Santa is at (delivering) or most recently left (flying); null before launch. */
+  /** Heading in degrees clockwise from north. */
+  heading: number;
+  /** 0 on the ground, 1 at cruising height. */
+  altitude: number;
+  /** Stop Santa is at, or most recently left. Null before launch. */
   lastIndex: number | null;
-  /** Stop Santa is heading to next, or null after the final arrival. */
+  /** Stop Santa is flying to or will fly to next; null once home. */
   nextIndex: number | null;
-  /** 0..1 progress along the current flight leg (0 while delivering). */
+  /** 0..1 along the current leg. */
   legProgress: number;
-  /** When the current delivery ends (delivering only). */
+  /** 0..1 through the current delivery (1 while waiting). */
+  deliveryProgress: number;
+  /** Next takeoff time (delivering / waiting / prelaunch). */
   departsAt: number | null;
-  /** When Santa reaches `nextIndex` (null once there is no next stop). */
+  /** Arrival time at `nextIndex`. */
   nextArrival: number | null;
-  /** Running total of presents delivered; climbs during each 30 s delivery. */
+  /** Running total of presents delivered; climbs during each delivery. */
   presentsDelivered: number;
 }
 
-const D2R = Math.PI / 180;
-const mercY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * D2R) / 2));
-const invMercY = (y: number) => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) / D2R;
-
-/** Point a fraction `f` along the straight (Web Mercator) line between two stops. */
-export function lerpMercator(lat1: number, lon1: number, lat2: number, lon2: number, f: number) {
-  return { lat: invMercY(mercY(lat1) + (mercY(lat2) - mercY(lat1)) * f), lon: lon1 + (lon2 - lon1) * f };
+/** Climb / descent length: 20% of the leg, at most a minute. */
+export function stageMs(flightMs: number): number {
+  return Math.min(60_000, flightMs * 0.2);
 }
 
-/** Index of the last stop with arrival <= t (binary search), or -1. */
-export function lastStopIndex(schedule: Schedule, t: number): number {
+/** Index k of the last stop whose takeoff is <= t (binary search), or 0. */
+export function legIndex(schedule: Schedule, t: number): number {
   const s = schedule.stops;
-  let lo = 0;
+  let lo = 1;
   let hi = s.length - 1;
-  let ans = -1;
+  let ans = 0;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
-    if (s[mid].utc <= t) {
+    if (s[mid].takeoff <= t) {
       ans = mid;
       lo = mid + 1;
     } else hi = mid - 1;
@@ -53,28 +60,98 @@ export function lastStopIndex(schedule: Schedule, t: number): number {
   return ans;
 }
 
-/** Santa's position is a pure function of time: same time in, same position out. */
+const smooth = (x: number) => x * x * (3 - 2 * x);
+
+/** Santa's state is a pure function of time: same time in, same state out. */
 export function santaStateAt(schedule: Schedule, t: number): SantaState {
   const s = schedule.stops;
-  const first = s[0];
-  const last = s[s.length - 1];
+  const base = {
+    time: t,
+    stage: null,
+    altitude: 0,
+    legProgress: 0,
+    deliveryProgress: 0,
+    nextArrival: null,
+    departsAt: null,
+  } as const;
+
   if (t < schedule.start) {
-    return { phase: 'prelaunch', time: t, lat: first.lat, ulon: first.ulon, lastIndex: null, nextIndex: 0, legProgress: 0, departsAt: null, nextArrival: first.utc, presentsDelivered: 0 };
+    const first = s[0];
+    return {
+      ...base,
+      phase: 'prelaunch',
+      lat: first.lat,
+      ulon: first.ulon,
+      heading: bearing(first, s[1]),
+      lastIndex: null,
+      nextIndex: 1,
+      departsAt: s[1].takeoff,
+      nextArrival: s[1].utc,
+      presentsDelivered: 0,
+    };
   }
-  if (t >= schedule.end) {
-    return { phase: 'complete', time: t, lat: last.lat, ulon: last.ulon, lastIndex: s.length - 1, nextIndex: null, legProgress: 1, departsAt: null, nextArrival: null, presentsDelivered: schedule.totalPresents };
+
+  const k = legIndex(schedule, t);
+  const b = s[k];
+  if (k > 0 && t < b.utc) {
+    const a = s[k - 1];
+    const elapsed = t - b.takeoff;
+    const f = b.flightMs ? elapsed / b.flightMs : 1;
+    const st = stageMs(b.flightMs);
+    const stage: FlightStage = elapsed < st ? 'departure' : b.utc - t < st ? 'arrival' : 'cruise';
+    const altitude = stage === 'departure' ? smooth(elapsed / st) : stage === 'arrival' ? smooth((b.utc - t) / st) : 1;
+    const p = slerp(a, b, f);
+    const ahead = slerp(a, b, Math.min(1, f + 0.01));
+    const heading = f < 0.99 ? bearing(p, ahead) : bearing(slerp(a, b, 0.98), b);
+    return {
+      ...base,
+      phase: 'flying',
+      stage,
+      lat: p.lat,
+      ulon: unwrapNear(p.lon, a.ulon + (b.ulon - a.ulon) * f),
+      heading,
+      altitude,
+      lastIndex: k - 1,
+      nextIndex: k,
+      legProgress: f,
+      nextArrival: b.utc,
+      presentsDelivered: a.presentsBefore + a.served,
+    };
   }
-  const i = lastStopIndex(schedule, t);
-  const a = s[i];
-  const b = s[i + 1] as (typeof s)[number] | undefined;
-  if (t < a.depart || !b) {
-    const done = Math.min(1, (t - a.utc) / DELIVERY_MS);
-    const presentsDelivered = a.presentsBefore + Math.floor(a.presents * done);
-    return { phase: 'delivering', time: t, lat: a.lat, ulon: a.ulon, lastIndex: i, nextIndex: b ? i + 1 : null, legProgress: 0, departsAt: a.depart, nextArrival: b?.utc ?? null, presentsDelivered };
+
+  // At stop k: delivering, waiting, or home.
+  const next = s[k + 1] as (typeof s)[number] | undefined;
+  const inbound = k > 0 ? bearing(slerp(s[k - 1], b, 0.98), b) : 0;
+  if (!next) {
+    return {
+      ...base,
+      phase: 'complete',
+      lat: b.lat,
+      ulon: b.ulon,
+      heading: inbound,
+      lastIndex: k,
+      nextIndex: null,
+      legProgress: 1,
+      deliveryProgress: 1,
+      presentsDelivered: schedule.totalPresents,
+    };
   }
-  const f = (t - a.depart) / (b.utc - a.depart);
-  const p = lerpMercator(a.lat, a.ulon, b.lat, b.ulon, f);
-  return { phase: 'flying', time: t, lat: p.lat, ulon: p.lon, lastIndex: i, nextIndex: i + 1, legProgress: f, departsAt: null, nextArrival: b.utc, presentsDelivered: a.presentsBefore + a.presents };
+  const delivering = t < b.depart;
+  const dp = delivering ? (t - b.utc) / Math.max(1, b.deliveryMs) : 1;
+  return {
+    ...base,
+    phase: delivering ? 'delivering' : 'waiting',
+    lat: b.lat,
+    ulon: b.ulon,
+    heading: inbound,
+    lastIndex: k,
+    nextIndex: k + 1,
+    legProgress: 1,
+    deliveryProgress: dp,
+    departsAt: next.takeoff,
+    nextArrival: next.utc,
+    presentsDelivered: b.presentsBefore + Math.floor(b.served * dp),
+  };
 }
 
 /** Shift an unwrapped longitude by whole worlds so it sits nearest `refLon`. */

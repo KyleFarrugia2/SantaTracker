@@ -1,7 +1,9 @@
 /**
  * Fixed coverage list: the 193 UN member states plus Palestine and Vatican City (195).
- * Every entry must appear exactly once as a non-waypoint stop in route.ts.
- * Names must match the `country` field in route.ts exactly.
+ * Every entry has exactly one `main` stop in the catalog (src/data/catalog.ts) and one
+ * national population figure (src/data/population.raw.json). Names must match exactly.
+ * Taiwan, Kosovo and dependent territories are not in this list; see catalog.ts for how
+ * territories are handled.
  */
 export const COUNTRIES: readonly string[] = [
   'Afghanistan', 'Albania', 'Algeria', 'Andorra', 'Angola', 'Antigua and Barbuda', 'Argentina',
