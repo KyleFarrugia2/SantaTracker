@@ -1,5 +1,6 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { isGoodbyeWaypoint } from '../route/goodbye';
 import { distanceKm, slerp, unwrapNear } from '../route/geo';
 import { nearestCopy, type SantaState } from '../route/position';
 import type { Schedule, Stop } from '../route/schedule';
@@ -12,24 +13,50 @@ import { createBasemap } from './basemap';
  * The 2D flight map. The route uses unwrapped longitudes (continuous across the date line),
  * so its extent is wider than one world: lines and stops are drawn on several adjacent world
  * copies and Santa sits on the copy nearest the map centre. Legs are drawn as great circles.
+ *
+ * Lat 90 sits above Leaflet's Mercator top (~85°). We still sample the true geographic leg
+ * (so the trail stays under Santa), and only clamp latitudes onto the map. The pole endpoint
+ * is placed on the top edge at the longitude the leg actually uses — never remapped onto a
+ * shorter fake vertical, which made the trail run ahead of him.
  */
 const COPIES = [-3, -2, -1, 0, 1, 2, 3];
 const SAMPLE_KM = 120;
+/** Inside Leaflet's mercator range. */
+const MAP_MAX_LAT = 85;
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 type LL = [number, number];
+
+function isPoleStop(s: { lat: number; id?: string; role?: string }): boolean {
+  return Math.abs(s.lat) >= 89.5 || s.role === 'origin' || s.role === 'home' || !!s.id?.startsWith('north-pole');
+}
+
+function clampLat(lat: number): number {
+  return Math.max(-MAP_MAX_LAT, Math.min(MAP_MAX_LAT, lat));
+}
+
+/** Pole endpoint on the top edge, using the longitude of the true leg (not a fake shortcut). */
+function poleEndpoint(pole: Stop, other: Stop): LL {
+  const tip = slerp(pole, other, 0.02);
+  const ulon = unwrapNear(tip.lon, pole.ulon);
+  return [MAP_MAX_LAT, ulon];
+}
+
+function stopPoint(s: Stop, toward: Stop): LL {
+  return isPoleStop(s) ? poleEndpoint(s, toward) : [s.lat, s.ulon];
+}
 
 /** Great-circle samples from a to b (excluding a), unwrapped to stay continuous. */
 function legSamples(a: Stop, b: Stop, upTo = 1): LL[] {
   const n = Math.max(1, Math.ceil(distanceKm(a, b) / SAMPLE_KM));
   const out: LL[] = [];
-  let ref = a.ulon;
+  let ref = stopPoint(a, b)[1];
   for (let j = 1; j <= n; j++) {
     const f = j / n;
     if (f > upTo) break;
     const p = slerp(a, b, f);
     ref = unwrapNear(p.lon, ref);
-    out.push([p.lat, ref]);
+    out.push([clampLat(p.lat), ref]);
   }
   return out;
 }
@@ -48,6 +75,8 @@ export class MapView implements TrackerView {
   private readonly santa: L.Marker;
   private santaEl: HTMLElement | null = null;
   private readonly nextPin: L.Marker;
+  /** One North Pole pin kept at the top of the view (pole longitude is arbitrary on a 2D map). */
+  private readonly polePin: L.Marker;
   private readonly gifts = new Map<number, { marker: L.Marker; copy: number }>();
   private readonly giftIcon = L.divIcon({ className: 'gift-pin', html: giftSvg(), iconSize: [16, 16], iconAnchor: [8, 10] });
   private deliveredUpTo = 0;
@@ -62,15 +91,16 @@ export class MapView implements TrackerView {
   constructor(private readonly container: HTMLElement, private readonly schedule: Schedule) {
     const stops = schedule.stops;
     const first = stops[0];
+    const start = stopPoint(first, stops[1] ?? first);
     this.map = L.map(container, {
-      center: [first.lat, first.ulon],
+      center: start,
       zoom: 3,
       minZoom: 2,
       maxZoom: 9,
       worldCopyJump: false,
       zoomControl: false,
       preferCanvas: true,
-      maxBounds: L.latLngBounds([-85, -1260], [88, 900]),
+      maxBounds: L.latLngBounds([-MAP_MAX_LAT, -1260], [MAP_MAX_LAT + 0.5, 900]),
       maxBoundsViscosity: 1,
       tapTolerance: 20,
       attributionControl: true,
@@ -79,8 +109,8 @@ export class MapView implements TrackerView {
     this.map.attributionControl.setPrefix(false).addAttribution('Map data: Natural Earth');
     createBasemap().addTo(this.map);
 
-    // Route geometry.
-    this.path.push([first.lat, first.ulon]);
+    // Route geometry — true great circles, latitudes clamped onto the map.
+    this.path.push(start);
     this.ends.push(0);
     for (let k = 1; k < stops.length; k++) {
       this.path.push(...legSamples(stops[k - 1], stops[k]));
@@ -95,7 +125,8 @@ export class MapView implements TrackerView {
     }
 
     stops.forEach((s, i) => {
-      if (s.role === 'home' || s.role === 'origin') {
+      // Goodbye skywrite waypoints are trail-only — no city dots.
+      if (s.role === 'home' || s.role === 'origin' || isGoodbyeWaypoint(s)) {
         this.stopDots.push([]);
         return;
       }
@@ -116,9 +147,19 @@ export class MapView implements TrackerView {
       this.stopDots.push(dots);
     });
 
-    // North Pole marker (launch and landing).
-    const pole = L.divIcon({ className: 'pole-pin', html: '<span class="pole-star"></span><span class="pole-label">North Pole</span>', iconSize: [14, 14], iconAnchor: [7, 7] });
-    for (const k of COPIES) L.marker([85, first.lon + k * 360], { icon: pole, interactive: false, keyboard: false }).addTo(this.map);
+    // North Pole is the whole top edge of a 2D map — pin one label to the view centre
+    // longitude so it doesn't sit stuck on the origin meridian (± copies) at the sides.
+    this.polePin = L.marker([87, first.ulon], {
+      icon: L.divIcon({
+        className: 'pole-pin',
+        html: '<span class="pole-star"></span><span class="pole-label">North Pole</span>',
+        iconSize: [14, 14],
+        iconAnchor: [7, 7],
+      }),
+      interactive: false,
+      keyboard: false,
+      zIndexOffset: 200,
+    }).addTo(this.map);
 
     this.nextPin = L.marker([0, 0], {
       icon: L.divIcon({ className: 'next-pin', html: '<span class="next-ring"></span><span class="next-label"></span>', iconSize: [22, 22], iconAnchor: [11, 11] }),
@@ -127,7 +168,7 @@ export class MapView implements TrackerView {
       zIndexOffset: 500,
     });
 
-    this.santa = L.marker([first.lat, first.ulon], {
+    this.santa = L.marker(start, {
       icon: L.divIcon({
         className: 'santa-pin',
         html: `<div class="santa" data-phase="prelaunch">
@@ -145,7 +186,12 @@ export class MapView implements TrackerView {
     }).addTo(this.map);
 
     this.map.on('dragstart', () => this.setFollow(false, true));
-    this.map.on('moveend', () => this.placeGifts());
+    this.map.on('moveend', () => {
+      this.placeGifts();
+      this.placePole();
+    });
+    this.map.on('zoomend', () => this.placePole());
+    this.placePole();
   }
 
   onFollow(cb: (on: boolean) => void): void {
@@ -191,19 +237,19 @@ export class MapView implements TrackerView {
   }
 
   recenter(state: SantaState): void {
-    const lon = nearestCopy(state.ulon, this.map.getCenter().lng);
+    const [lat, lon] = this.displayPos(state);
     this.lastFollowTarget = null;
-    this.map.panTo(this.centerFor([state.lat, lon]), { animate: !reduceMotion(), duration: 0.6 });
+    this.map.panTo(this.centerFor([lat, lon]), { animate: !reduceMotion(), duration: 0.6 });
   }
 
   update(state: SantaState): void {
     if (this.container.hidden) return;
-    const lon = nearestCopy(state.ulon, this.map.getCenter().lng);
-    this.santa.setLatLng([state.lat, lon]);
+    const [lat, lon] = this.displayPos(state);
+    this.santa.setLatLng([lat, lon]);
     this.styleSanta(state);
 
     if (this.follow) {
-      const target = this.centerFor([state.lat, lon]);
+      const target = this.centerFor([lat, lon]);
       const z = this.map.getZoom();
       const moved = (a: L.LatLng, b: L.LatLng) => this.map.project(a, z).distanceTo(this.map.project(b, z)) > 0.5;
       if (moved(target, this.map.getCenter()) && (!this.lastFollowTarget || moved(target, this.lastFollowTarget))) {
@@ -211,15 +257,16 @@ export class MapView implements TrackerView {
         this.lastFollowTarget = target;
       }
     }
+    this.placePole(lon);
 
-    const px = this.map.project([state.lat, state.ulon], this.map.getZoom());
+    const px = this.map.project([lat, lon], this.map.getZoom());
     const routeKey = `${state.lastIndex}|${state.phase}|${Math.round(px.x)}|${Math.round(px.y)}|${this.map.getZoom()}`;
     if (routeKey !== this.lastRouteKey) {
       this.lastRouteKey = routeKey;
-      this.drawRoute(state);
+      this.drawRoute(state, lat, lon);
     }
 
-    // A stop is done once its delivery has finished.
+    // A stop is done once its delivery has finished (practice nights leave no gifts).
     const done = state.lastIndex === null ? 0 : state.phase === 'delivering' ? state.lastIndex - 1 : state.lastIndex;
     if (done !== this.deliveredUpTo) this.setDelivered(done);
 
@@ -232,20 +279,22 @@ export class MapView implements TrackerView {
       this.lastIndexDrawn = state.lastIndex;
     }
 
-    // "Where he's going next" pin.
-    const nextIdx = state.nextIndex !== null && this.schedule.stops[state.nextIndex].role !== 'home' ? state.nextIndex : null;
+    // "Where he's going next" pin — hidden during the silent goodbye skywrite.
+    const nextStop = state.nextIndex !== null ? this.schedule.stops[state.nextIndex] : null;
+    const nextIdx =
+      nextStop && nextStop.role !== 'home' && !isGoodbyeWaypoint(nextStop) ? state.nextIndex : null;
     if (nextIdx !== this.lastNext) {
       this.lastNext = nextIdx;
       if (nextIdx === null) this.nextPin.remove();
       else {
-        const n = this.schedule.stops[nextIdx];
+        const n = this.schedule.stops[nextIdx]!;
         this.nextPin.addTo(this.map);
         const el = this.nextPin.getElement()?.querySelector('.next-label');
         if (el) el.textContent = n.city;
       }
     }
     if (nextIdx !== null) {
-      const n = this.schedule.stops[nextIdx];
+      const n = this.schedule.stops[nextIdx]!;
       this.nextPin.setLatLng([n.lat, nearestCopy(n.ulon, lon)]);
     }
   }
@@ -254,16 +303,18 @@ export class MapView implements TrackerView {
   private styleSanta(state: SantaState): void {
     const el = (this.santaEl ??= this.santa.getElement()?.querySelector<HTMLElement>('.santa') ?? null);
     if (!el) return;
+    const practice = this.schedule.mode === 'practice';
+    const delivering = state.phase === 'delivering' && !practice;
     const h = state.heading;
     const west = h > 180 && h < 360;
     const tilt = -Math.max(-28, Math.min(28, west ? h - 270 : 90 - h)); // nose up when heading poleward-ish
-    el.dataset.phase = state.phase;
+    // Practice touchdowns are sleigh checks, not deliveries — no gift-drop animation.
+    el.dataset.phase = delivering ? 'delivering' : state.phase === 'delivering' ? 'waiting' : state.phase;
     el.dataset.stage = state.stage ?? '';
     el.style.setProperty('--flip', west ? '-1' : '1');
     el.style.setProperty('--tilt', `${state.phase === 'flying' ? tilt : 0}deg`);
-    el.style.setProperty('--alt', String(state.phase === 'flying' ? state.altitude : state.phase === 'delivering' ? 0.35 : 0.15));
-    // Delivery animation is a function of simulated time, so it scrubs with the slider.
-    const dp = state.phase === 'delivering' ? state.deliveryProgress : 0;
+    el.style.setProperty('--alt', String(state.phase === 'flying' ? state.altitude : delivering ? 0.35 : 0.15));
+    const dp = delivering ? state.deliveryProgress : 0;
     el.style.setProperty('--ring', String(dp > 0 ? (dp * 3) % 1 : 0));
     el.querySelectorAll<HTMLElement>('.drop').forEach((d, k) => {
       const f = dp > 0 ? (dp * 3 + 1 - k / 3) % 1 : 0;
@@ -272,6 +323,12 @@ export class MapView implements TrackerView {
   }
 
   private setDelivered(upTo: number): void {
+    if (this.schedule.mode === 'practice') {
+      for (const [, g] of this.gifts) g.marker.remove();
+      this.gifts.clear();
+      this.deliveredUpTo = upTo;
+      return;
+    }
     const stops = this.schedule.stops;
     for (const [i, g] of this.gifts) {
       if (i > upTo) {
@@ -282,7 +339,7 @@ export class MapView implements TrackerView {
     const centerLng = this.map.getCenter().lng;
     for (let i = 1; i <= upTo; i++) {
       const s = stops[i];
-      if (this.gifts.has(i) || s.role === 'home') continue;
+      if (this.gifts.has(i) || s.role === 'home' || s.id === 'north-pole-rest' || isGoodbyeWaypoint(s)) continue;
       const copy = Math.round((centerLng - s.ulon) / 360);
       const marker = L.marker([s.lat, s.ulon + copy * 360], { icon: this.giftIcon, keyboard: false })
         .bindPopup(() => stopDetailsHtml(s, stops[i - 1]), { className: 'stop-popup', maxWidth: 300 })
@@ -305,7 +362,33 @@ export class MapView implements TrackerView {
     }
   }
 
-  private drawRoute(state: SantaState): void {
+  /** Keep the North Pole label on the top edge under the current view (not on ±180 copies of origin lon). */
+  private placePole(preferLon?: number): void {
+    const lng = preferLon ?? this.map.getCenter().lng;
+    this.polePin.setLatLng([MAP_MAX_LAT, lng]);
+  }
+
+  /**
+   * Santa on the flat map. Same great-circle as the sim; if he's above the Mercator top,
+   * sit on the trail's pole tip (not at origin lon −157, which left the trail ahead of him).
+   */
+  private displayPos(state: SantaState): LL {
+    const center = this.map.getCenter().lng;
+    if (state.lat <= MAP_MAX_LAT) {
+      return [state.lat, nearestCopy(state.ulon, center)];
+    }
+    const stops = this.schedule.stops;
+    if (state.phase === 'flying' && state.lastIndex != null && state.nextIndex != null) {
+      const p = slerp(stops[state.lastIndex], stops[state.nextIndex], Math.max(state.legProgress, 0.02));
+      return [MAP_MAX_LAT, nearestCopy(unwrapNear(p.lon, state.ulon), center)];
+    }
+    const a = state.lastIndex === null ? stops[0] : stops[state.lastIndex];
+    const b = state.nextIndex != null ? stops[state.nextIndex] : stops[1];
+    const tip = isPoleStop(a) ? poleEndpoint(a, b) : stopPoint(a, b);
+    return [MAP_MAX_LAT, nearestCopy(tip[1], center)];
+  }
+
+  private drawRoute(state: SantaState, hereLat: number, hereLon: number): void {
     const stops = this.schedule.stops;
     let done: LL[] = [];
     let ahead: LL[] = [];
@@ -315,14 +398,15 @@ export class MapView implements TrackerView {
       const b = state.nextIndex !== null ? stops[state.nextIndex] : null;
       if (b && state.phase === 'flying') {
         done.push(...legSamples(a, b, state.legProgress));
-        const here: LL = [state.lat, state.ulon];
+        const ref = done.length ? done[done.length - 1][1] : stopPoint(a, b)[1];
+        const here: LL = [hereLat, nearestCopy(hereLon, ref)];
         done.push(here);
         ahead = [here, ...legSamples(a, b).filter((_, j, arr) => (j + 1) / arr.length > state.legProgress)];
       } else if (b) {
-        ahead = [[a.lat, a.ulon], ...legSamples(a, b)];
+        ahead = [stopPoint(a, b), ...legSamples(a, b)];
       }
     } else {
-      ahead = [[stops[0].lat, stops[0].ulon], ...legSamples(stops[0], stops[1])];
+      ahead = [stopPoint(stops[0], stops[1]), ...legSamples(stops[0], stops[1])];
     }
     COPIES.forEach((k, ci) => {
       const shift = (pts: LL[]) => pts.map(([la, lo]) => [la, lo + k * 360] as LL);

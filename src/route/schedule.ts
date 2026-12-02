@@ -24,8 +24,18 @@ export interface Stop extends Omit<RouteEvent, 'takeoff' | 'arrival' | 'departur
   ulon: number;
 }
 
+export type ScheduleMode = 'christmas' | 'practice';
+
 export interface Schedule {
   year: number;
+  /** Christmas Eve delivery, or a December night practice run. */
+  mode: ScheduleMode;
+  /** Short label for practice nights (shown on the flight board). */
+  practiceLabel?: string;
+  /** Which of the five practice circuits (0..4). */
+  practiceRouteIndex?: number;
+  /** Index of the first Dec 26 goodbye waypoint (Christmas schedules only). */
+  goodbyeFromIndex?: number;
   stops: Stop[];
   /** North Pole takeoff and landing back home. */
   start: number;
@@ -81,6 +91,7 @@ export function buildSchedule(route: RouteFile): Schedule {
   const covered = new Set(drops.filter((s) => s.role !== 'territory').map((s) => s.country));
   return {
     year: route.year,
+    mode: 'christmas',
     stops,
     start: stops[0].takeoff,
     end: stops[stops.length - 1].utc,

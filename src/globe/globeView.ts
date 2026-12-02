@@ -4,6 +4,7 @@ import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { BASEMAP_COLORS } from '../map/basemap';
 import { loadWorld, wrapShifts, type World } from '../map/world';
+import { isGoodbyeWaypoint } from '../route/goodbye';
 import { distanceKm, slerp } from '../route/geo';
 import type { SantaState } from '../route/position';
 import type { Schedule } from '../route/schedule';
@@ -194,7 +195,10 @@ export class GlobeView implements TrackerView {
       ctx.strokeStyle = PALETTE.frostDim;
       ctx.stroke();
     });
-    const sp = stops.slice(1, -1).flatMap((s) => toXYZ(s.lat, s.lon, 1.0015).toArray());
+    // City dots; goodbye skywrite waypoints are collapsed so they never show as stops.
+    const sp = stops.slice(1, -1).flatMap((s) =>
+      isGoodbyeWaypoint(s) ? [0, 0, 0] : toXYZ(s.lat, s.lon, 1.0015).toArray(),
+    );
     const stopGeo = new THREE.BufferGeometry();
     stopGeo.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
     this.stopPoints = new THREE.Points(
@@ -215,8 +219,9 @@ export class GlobeView implements TrackerView {
       const pos = toXYZ(s.lat, s.lon, GROUND);
       q.setFromUnitVectors(yAxis, pos.clone().normalize());
       q.multiply(new THREE.Quaternion().setFromAxisAngle(yAxis, i * 0.7));
-      // The North Pole (launch / landing) never gets a present.
-      m.compose(pos, q, new THREE.Vector3().setScalar(s.role === 'origin' || s.role === 'home' ? 0 : 1));
+      // North Pole and goodbye skywrite waypoints never get a present.
+      const show = s.role !== 'origin' && s.role !== 'home' && !isGoodbyeWaypoint(s) && s.id !== 'north-pole-rest';
+      m.compose(pos, q, new THREE.Vector3().setScalar(show ? 1 : 0));
       this.gifts.setMatrixAt(i, m);
     });
     this.gifts.count = 0;
@@ -499,14 +504,16 @@ export class GlobeView implements TrackerView {
       } else this.ahead.visible = false;
     }
 
-    // Delivered presents and remaining stop dots (both in stop order).
+    // Delivered presents and remaining stop dots (both in stop order). Practice nights drop none.
     const done = last < 0 ? 0 : state.phase === 'delivering' ? last - 1 : last;
     if (done !== this.lastDone) {
       this.lastDone = done;
-      this.gifts.count = Math.max(0, Math.min(stops.length - 1, done + 1));
+      this.gifts.count = this.schedule.mode === 'practice' ? 0 : Math.max(0, Math.min(stops.length - 1, done + 1));
       this.stopPoints.geometry.setDrawRange(Math.max(0, done), Infinity);
     }
-    const next = state.nextIndex !== null && stops[state.nextIndex].role !== 'home' ? state.nextIndex : -1;
+    const nextStop = state.nextIndex !== null ? stops[state.nextIndex] : null;
+    const next =
+      nextStop && nextStop.role !== 'home' && !isGoodbyeWaypoint(nextStop) ? state.nextIndex! : -1;
     if (next !== this.lastNext) {
       this.lastNext = next;
       this.nextMarker.visible = next >= 0;
@@ -529,8 +536,9 @@ export class GlobeView implements TrackerView {
     fwd.sub(up.clone().multiplyScalar(fwd.dot(up))).normalize();
     if (!Number.isFinite(fwd.x) || fwd.lengthSq() < 0.5) fwd.copy(this.fwdSmooth);
 
+    const delivering = this.schedule.mode !== 'practice' && state.phase === 'delivering';
     const alt =
-      state.phase === 'flying' ? state.altitude : state.phase === 'delivering' ? 0.3 : state.phase === 'waiting' ? 0.12 : 0;
+      state.phase === 'flying' ? state.altitude : delivering ? 0.3 : state.phase === 'waiting' || state.phase === 'delivering' ? 0.12 : 0;
     const r = GROUND + 0.009 + alt * 0.035;
     this.sleighRoot.position.copy(up).multiplyScalar(r);
     const side = new THREE.Vector3().crossVectors(fwd, up).normalize();
@@ -543,7 +551,7 @@ export class GlobeView implements TrackerView {
       if (state.stage === 'departure') pitch = 0.32 * (1 - state.altitude) + 0.08;
       else if (state.stage === 'arrival') pitch = -0.26 * (1 - state.altitude) - 0.06;
       if (!rm) bob = Math.sin(t * 3.2) * 0.12;
-    } else if (state.phase === 'delivering' && !rm) bob = Math.sin(t * 2) * 0.08;
+    } else if (delivering && !rm) bob = Math.sin(t * 2) * 0.08;
     this.sleighPose.rotation.set(0, 0, pitch + (rm ? 0 : Math.sin(t * 1.6) * 0.02));
     this.sleighPose.position.set(0, bob * SLEIGH_SCALE, 0);
     const gallop = state.phase === 'flying' && !rm;
@@ -558,13 +566,13 @@ export class GlobeView implements TrackerView {
     this.sleighRoot.updateMatrixWorld(true);
     this.sleigh.lantern.getWorldPosition(this.glow.position);
     const glowPulse = rm ? 1 : 1 + 0.08 * Math.sin(t * 5);
-    this.glow.scale.setScalar((state.phase === 'delivering' ? 0.075 : 0.055) * glowPulse);
-    this.lanternLight.intensity = state.phase === 'delivering' ? 0.03 : 0.02;
+    this.glow.scale.setScalar((delivering ? 0.075 : 0.055) * glowPulse);
+    this.lanternLight.intensity = delivering ? 0.03 : 0.02;
   }
 
   /** Presents fall from the sleigh and a ring of light spreads on the ground, all as a function of sim time. */
   private updateDelivery(state: SantaState, rm: boolean): void {
-    const delivering = state.phase === 'delivering' && state.lastIndex !== null;
+    const delivering = this.schedule.mode !== 'practice' && state.phase === 'delivering' && state.lastIndex !== null;
     this.ring.visible = delivering;
     this.drops.forEach((d) => (d.visible = delivering));
     if (!delivering) return;

@@ -78,3 +78,20 @@
   border: 1px solid var(--panel-border); border-radius: 999px; padding: 3px 10px; cursor: pointer;
 }
 .dev-logout:hover, .dev-visitor:hover { color: var(--gold); }
+
+.dev-practice {
+  margin: 8px 0 12px; padding: 8px 10px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--panel-border);
+  font-size: 12.5px;
+}
+.dev-practice summary { cursor: pointer; font-weight: 700; color: var(--gold); }
+.dev-practice-list, .dev-season-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; max-height: 220px; overflow: auto; }
+.dev-practice-item, .dev-season-item { padding: 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.18); }
+.dev-practice-item.is-active, .dev-season-item.is-active { outline: 1px solid rgba(242, 193, 78, 0.55); }
+.dev-season-item[data-kind='christmas'] { border-left: 3px solid var(--gold); }
+.dev-season-item[data-kind='goodbye'] { border-left: 3px solid var(--frost, #9ec9ff); }
+.dev-practice-head { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.dev-practice-item p { margin: 4px 0 0; color: var(--cream-dim); }
+.dev-practice-path { font-size: 11.5px; color: var(--text) !important; }
+.dev-practice-nights { font-size: 11px; }
+.dev-practice-preview { padding: 4px 8px; font-size: 11.5px; }

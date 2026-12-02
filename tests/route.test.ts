@@ -6,10 +6,12 @@ import { COUNTRIES } from '../src/data/countries';
 import { LOCAL, NATIONAL, TERRITORIES, WORLD_TOTAL } from '../src/data/population';
 import { ROUTE_CONFIG } from '../src/data/route-config';
 import { distanceKm } from '../src/route/geo';
+import { withGoodbyeRun, GOODBYE } from '../src/route/goodbye';
 import { planRoute } from '../src/route/plan';
 import { nearestCopy, santaStateAt } from '../src/route/position';
+import { buildPracticeSchedule, PRACTICE, PRACTICE_ROUTES, practiceWindows } from '../src/route/practice';
 import { buildSchedule, loadRoute, ROUTE_YEARS } from '../src/route/schedule';
-import { localParts } from '../src/route/time';
+import { localParts, zonedToUtc } from '../src/route/time';
 import route2026 from '../src/data/routes/route-2026.json';
 import type { RouteFile } from '../src/route/plan';
 
@@ -269,20 +271,93 @@ describe('clock: preview vs live', () => {
 });
 
 describe('yearly season', () => {
-  it('opens Dec 20 12:00 CET, closes Dec 28 12:00 CET, repeats yearly, and contains the trip', async () => {
+  it('practice nights until Dec 19, unlock timer from Dec 20, map opens Dec 23 23:59 CET', async () => {
     for (const year of [2026, 2027, 2028, 2030]) {
-      const opens = Date.UTC(year, 11, 20, 11, 0);
-      const closes = Date.UTC(year, 11, 28, 11, 0);
-      expect(seasonFor(Date.UTC(year, 0, 1))).toEqual({ year, opensAt: opens, closesAt: closes, open: false });
-      expect(seasonFor(opens - 1).open).toBe(false);
-      expect(seasonFor(opens)).toMatchObject({ year, open: true });
-      expect(seasonFor(closes - 1)).toMatchObject({ year, open: true });
-      expect(seasonFor(closes)).toMatchObject({ year: year + 1, open: false });
+      const xmasOpen = Date.UTC(year, 11, 23, 22, 59); // 23:59 CET
+      const xmasClose = Date.UTC(year, 11, 28, 11, 0);
+      const firstLaunch = Date.UTC(year, 11, 1, 21, 0); // Dec 1 22:00 CET
+      const firstUnlock = firstLaunch - 5 * 3600_000; // 5 hours before launch
+      // After the Dec 19 night ends (04:00 CET on the 20th), only the unlock countdown remains.
+      const afterPractice = Date.UTC(year, 11, 20, 3, 0);
+
+      expect(seasonFor(Date.UTC(year, 0, 1))).toMatchObject({
+        year,
+        opensAt: firstUnlock,
+        open: false,
+        mode: 'practice',
+        lockPhase: 'dual',
+      });
+      expect(seasonFor(firstUnlock - 1).open).toBe(false);
+      expect(seasonFor(firstUnlock)).toMatchObject({ year, open: true, mode: 'practice' });
+      expect(seasonFor(firstLaunch)).toMatchObject({ year, open: true, mode: 'practice' });
+      expect(seasonFor(afterPractice)).toMatchObject({ open: false, lockPhase: 'unlock', opensAt: xmasOpen });
+      expect(seasonFor(xmasOpen - 1).open).toBe(false);
+      expect(seasonFor(xmasOpen)).toMatchObject({ year, open: true, mode: 'christmas' });
+      expect(seasonFor(xmasClose - 1)).toMatchObject({ year, open: true, mode: 'christmas' });
+      expect(seasonFor(xmasClose)).toMatchObject({ year: year + 1, open: false });
+
       if (ROUTE_YEARS.includes(year)) {
-        const sched = buildSchedule(await loadRoute(year));
-        expect(sched.start).toBeGreaterThan(opens);
-        expect(sched.end).toBeLessThan(closes);
+        const sched = withGoodbyeRun(buildSchedule(await loadRoute(year)));
+        expect(sched.start).toBeGreaterThan(xmasOpen);
+        expect(sched.end).toBeLessThan(xmasClose);
       }
     }
+  });
+});
+
+describe('december practice runs', () => {
+  it('has five routes that rotate run after run through Dec 19', () => {
+    expect(PRACTICE_ROUTES).toHaveLength(5);
+    const windows = practiceWindows(2026);
+    expect(windows.map((w) => w.day)).toEqual([...PRACTICE.days]);
+    expect(windows.map((w) => w.routeIndex)).toEqual(windows.map((_, i) => i % 5));
+    const lastPracticeEnd = Date.UTC(2026, 11, 20, 3, 0); // Dec 20 04:00 CET
+    for (const w of windows) {
+      expect(w.unlockAt).toBe(w.opensAt - PRACTICE.unlockHoursBefore * 3_600_000);
+      expect(w.closesAt).toBeLessThanOrEqual(lastPracticeEnd);
+      const sched = buildPracticeSchedule(w);
+      expect(sched.practiceRouteIndex).toBe(w.routeIndex);
+      expect(sched.practiceLabel).toBe(PRACTICE_ROUTES[w.routeIndex].name);
+      expect(santaStateAt(sched, w.unlockAt + 60_000).phase).toBe('prelaunch');
+      const samples = [5, 60, 180, 300].map((min) => santaStateAt(sched, w.opensAt + min * 60_000));
+      expect(samples.some((s) => s.phase === 'flying')).toBe(true);
+      for (const s of samples) expect(s.lat).toBeGreaterThan(50);
+    }
+  });
+
+  it('returns home by window end on every circuit', () => {
+    for (const w of practiceWindows(2026).slice(0, 5)) {
+      const sched = buildPracticeSchedule(w);
+      expect(sched.end).toBe(w.closesAt);
+      expect(sched.stops[0].role).toBe('origin');
+      expect(sched.stops[sched.stops.length - 1].role).toBe('home');
+      const done = santaStateAt(sched, sched.end);
+      expect(done.phase).toBe('complete');
+      expect(done.lat).toBe(90);
+    }
+  });
+});
+
+describe('goodbye run', () => {
+  it('waits at the North Pole, then laps the world and skywrites Merry Christmas', () => {
+    const base = buildSchedule(file);
+    const sched = withGoodbyeRun(base);
+    expect(sched.goodbyeFromIndex).toBeGreaterThan(0);
+    const rest = sched.stops[sched.goodbyeFromIndex! - 1];
+    expect(rest.id).toBe('north-pole-rest');
+    expect(rest.lat).toBe(90);
+    const launch = zonedToUtc(2026, 12, GOODBYE.day, GOODBYE.hour, GOODBYE.minute, GOODBYE.timeZone);
+    const waiting = santaStateAt(sched, rest.utc + 60_000);
+    expect(waiting.phase).toBe('waiting');
+    expect(waiting.departsAt).toBe(launch);
+    const flying = santaStateAt(sched, launch + 10 * 60_000);
+    expect(flying.phase).toBe('flying');
+    const goodbye = sched.stops.slice(sched.goodbyeFromIndex!);
+    expect(goodbye.some((s) => s.area === 'Goodbye lap')).toBe(true);
+    expect(goodbye.some((s) => s.area === 'Merry Christmas')).toBe(true);
+    expect(goodbye.filter((s) => s.role !== 'home').every((s) => s.deliveryMs === 0)).toBe(true);
+    expect(goodbye.filter((s) => s.role !== 'home').every((s) => !s.country)).toBe(true);
+    expect(sched.stops[sched.stops.length - 1].role).toBe('home');
+    expect(santaStateAt(sched, sched.end).phase).toBe('complete');
   });
 });

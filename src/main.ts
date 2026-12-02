@@ -1,9 +1,20 @@
 import './styles.css';
 import { SimClock } from './clock';
-import { ADMIN_LOGIN, resolveTripYear, seasonFor } from './config';
+import { ADMIN_LOGIN, resolveTripYear, seasonFor, type Season } from './config';
 import { MapView } from './map/mapView';
+import { GOODBYE, withGoodbyeRun } from './route/goodbye';
 import { santaStateAt, type SantaState } from './route/position';
+import {
+  buildPracticeSchedule,
+  nextPracticeWindow,
+  practiceSeasonRuns,
+  practiceWindowAt,
+  practiceWindows,
+  previewPracticeWindow,
+  type SeasonRun,
+} from './route/practice';
 import { buildSchedule, loadRoute, type Schedule } from './route/schedule';
+import { formatUtc, zonedToUtc } from './route/time';
 import { logoutAdmin, setupAdmin } from './ui/admin';
 import { showLock } from './ui/lock';
 import { startSnow } from './ui/snow';
@@ -11,27 +22,138 @@ import { setupMusic } from './ui/music';
 import { Overlay, type ViewKind } from './ui/overlay';
 import type { Insets, TrackerView } from './views/types';
 
-const season = seasonFor();
 const app = document.getElementById('app')!;
 startSnow(app);
 const VIEW_PREF = 'santa-tracker:view';
+/** Admin visitor preview: map unlocked as a normal visitor would see it. */
+const VISITOR_VIEW_KEY = 'santa-tracker:visitor-view';
 
 interface Tracker {
   enableDevTools(): Promise<void>;
+  enableVisitorChrome(): void;
 }
 let tracker: Promise<Tracker> | null = null;
 let removeLock: (() => void) | null = null;
+let season: Season = seasonFor();
+
+function readVisitorView(): boolean {
+  try {
+    return sessionStorage.getItem(VISITOR_VIEW_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeVisitorView(on: boolean): void {
+  try {
+    if (on) sessionStorage.setItem(VISITOR_VIEW_KEY, '1');
+    else sessionStorage.removeItem(VISITOR_VIEW_KEY);
+  } catch {
+    /* private mode */
+  }
+}
+
+/** Advancing clock that starts at `origin` instead of wall time (unlock simulation). */
+function advancingFrom(origin: number): () => number {
+  const wall0 = Date.now();
+  return () => origin + (Date.now() - wall0);
+}
+
+/**
+ * What a non-admin visitor gets when the map unlocks “right now”:
+ * the live open window, or the next unlock treated as having just fired.
+ */
+async function loadVisitorUnlock(now = Date.now()): Promise<{ schedule: Schedule; clockNow: () => number }> {
+  const year = resolveTripYear(now);
+  const livePractice = practiceWindowAt(now, year);
+  if (livePractice) return { schedule: buildPracticeSchedule(livePractice), clockNow: Date.now };
+
+  const christmas = withGoodbyeRun(buildSchedule(await loadRoute(year)));
+  if (christmas.errors.length) console.error(`Route validation: ${christmas.errors.length} problem(s)\n` + christmas.errors.join('\n'));
+  const s = seasonFor(now, christmas.start);
+  if (s.open && s.mode === 'christmas') return { schedule: christmas, clockNow: Date.now };
+
+  if (s.mode === 'practice') {
+    const night = nextPracticeWindow(now, year);
+    if (night) return { schedule: buildPracticeSchedule(night), clockNow: advancingFrom(night.unlockAt) };
+  }
+  return { schedule: christmas, clockNow: advancingFrom(s.opensAt) };
+}
+
+function enterVisitorView(): void {
+  writeVisitorView(true);
+  const url = new URL(location.href);
+  url.searchParams.delete('practiceRoute');
+  url.searchParams.delete('practiceDay');
+  url.searchParams.delete('seek');
+  location.href = url.pathname + url.search + url.hash;
+}
+
+function leaveVisitorView(): void {
+  writeVisitorView(false);
+  location.reload();
+}
+
+function buildSeasonRuns(year: number, christmas: Schedule): SeasonRun[] {
+  const runs = practiceSeasonRuns(year);
+  const unlockAt = zonedToUtc(year, 12, 23, 23, 59, 'Europe/Paris');
+  runs.push({
+    id: 'christmas',
+    kind: 'christmas',
+    label: 'Christmas Eve · official lift-off',
+    detail: `Map ${formatUtc(unlockAt)} UTC · lift-off ${formatUtc(christmas.start)} UTC`,
+    unlockAt,
+    launchAt: christmas.start,
+    endAt: christmas.goodbyeFromIndex != null ? christmas.stops[christmas.goodbyeFromIndex - 1]!.utc : christmas.end,
+  });
+  if (christmas.goodbyeFromIndex != null) {
+    const launchAt = zonedToUtc(year, 12, GOODBYE.day, GOODBYE.hour, GOODBYE.minute, GOODBYE.timeZone);
+    runs.push({
+      id: 'goodbye',
+      kind: 'goodbye',
+      label: 'Dec 26 · goodbye world run',
+      detail: `Lift-off ${formatUtc(launchAt)} UTC · home ${formatUtc(christmas.end)} UTC`,
+      unlockAt: launchAt,
+      launchAt,
+      endAt: christmas.end,
+    });
+  }
+  return runs;
+}
+
+/** Christmas Eve route (with Dec 26 goodbye), a live practice night, or an admin practice preview. */
+async function loadLiveSchedule(): Promise<Schedule> {
+  const year = resolveTripYear();
+  const params = new URLSearchParams(location.search);
+  const practiceDay = Number(params.get('practiceDay'));
+  if (Number.isInteger(practiceDay) && practiceDay > 0) {
+    const night = practiceWindows(year).find((w) => w.day === practiceDay);
+    if (night) return buildPracticeSchedule(night);
+  }
+  const preview = Number(params.get('practiceRoute'));
+  if (Number.isInteger(preview) && preview >= 0 && preview <= 4) {
+    return buildPracticeSchedule(previewPracticeWindow(year, preview), preview);
+  }
+  const practice = practiceWindowAt(Date.now(), year);
+  if (practice) return buildPracticeSchedule(practice);
+  const schedule = withGoodbyeRun(buildSchedule(await loadRoute(year)));
+  if (schedule.errors.length) console.error(`Route validation: ${schedule.errors.length} problem(s)\n` + schedule.errors.join('\n'));
+  return schedule;
+}
 
 /** Load this year's route, then build the views, the flight board and the frame loop. Runs once. */
-async function startTracker(): Promise<Tracker> {
-  const schedule: Schedule = buildSchedule(await loadRoute(resolveTripYear()));
-  if (schedule.errors.length) console.error(`Route validation: ${schedule.errors.length} problem(s)\n` + schedule.errors.join('\n'));
+async function startTracker(opts: { visitor?: boolean } = {}): Promise<Tracker> {
+  const visitor = opts.visitor === true;
+  const loaded = visitor ? await loadVisitorUnlock() : { schedule: await loadLiveSchedule(), clockNow: Date.now };
+  const schedule = loaded.schedule;
   removeLock?.();
   removeLock = null;
   document.body.classList.add('is-unlocked');
+  document.body.dataset.schedule = schedule.mode;
 
   // One clock and one schedule drive everything: both views, the board and the dev slider.
-  const clock = new SimClock(schedule.start, schedule.end);
+  // Visitor unlock preview may run a synthetic “now” from the unlock instant.
+  const clock = new SimClock(schedule.start, schedule.end, loaded.clockNow);
   const stateNow = (): SantaState => santaStateAt(schedule, clock.time());
 
   const mapEl = document.getElementById('map')!;
@@ -46,14 +168,19 @@ async function startTracker(): Promise<Tracker> {
   let following = true;
   let insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
-  const overlay = new Overlay(app, schedule, {
-    onFollow: (on) => {
-      following = on;
-      view.setFollow(on);
-      if (on) view.recenter(stateNow());
+  const overlay = new Overlay(
+    app,
+    schedule,
+    {
+      onFollow: (on) => {
+        following = on;
+        view.setFollow(on);
+        if (on) view.recenter(stateNow());
+      },
+      onView: (kind) => void setView(kind),
     },
-    onView: (kind) => void setView(kind),
-  });
+    { realLiftOffAt: schedule.mode === 'practice' ? season.takeoffAt : null },
+  );
   overlay.setFollow(true);
   const userBrokeFollow = (on: boolean) => {
     following = on;
@@ -120,7 +247,6 @@ async function startTracker(): Promise<Tracker> {
     activate(globe);
   };
 
-  /** Keep Santa centred in the part of the screen the panels leave uncovered. */
   /**
    * Lay the views out around the floating panels so Follow keeps Santa in the middle of
    * the visible area. Phones in portrait: the views start below the card (Santa can never
@@ -132,7 +258,7 @@ async function startTracker(): Promise<Tracker> {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const card = overlay.el.getBoundingClientRect();
-    const stacked = card.width > w * 0.6; // phone portrait: card spans the width
+    const stacked = card.width > w * 0.6;
     const top = stacked ? Math.round(card.bottom + 6) : 0;
     if (top !== mapTop) {
       mapTop = top;
@@ -143,8 +269,8 @@ async function startTracker(): Promise<Tracker> {
     if (card.width && !stacked) next.left = card.right;
     const dev = document.querySelector('.dev-panel')?.getBoundingClientRect();
     if (dev && dev.height > 80 && !document.body.classList.contains('is-visitor-view')) {
-      if (dev.top > h * 0.3) next.bottom = h - dev.top; // docked along the bottom
-      else next.right = w - dev.left; // docked down the right side
+      if (dev.top > h * 0.3) next.bottom = h - dev.top;
+      else next.right = w - dev.left;
     }
     insets = next;
     view.setInsets(next);
@@ -159,42 +285,65 @@ async function startTracker(): Promise<Tracker> {
   /** Developer tools: only loaded after an admin logs in. */
   const enableDevTools = async (): Promise<void> => {
     if (devPanel) return;
-    // Outside the live window there is nothing to watch in real time: open in preview at launch.
     if (!clock.isWithinLiveWindow()) clock.seek(schedule.start);
+    const year = resolveTripYear();
+    const christmas =
+      schedule.mode === 'christmas' ? schedule : withGoodbyeRun(buildSchedule(await loadRoute(year)));
+    const seasonRuns = buildSeasonRuns(year, christmas);
     const { DevPanel } = await import('./dev/devPanel');
     devPanel = new DevPanel(app, schedule, clock, {
+      seasonRuns,
       onJump: () => {
         const s = stateNow();
         if (!view.isFollowing() || view.kind === '3d') view.recenter(s);
       },
       onLogout: logoutAdmin,
-      onVisitorView: () => setVisitorView(true),
+      onVisitorView: enterVisitorView,
+      onPreviewPractice: (routeIndex) => {
+        const url = new URL(location.href);
+        url.searchParams.delete('practiceDay');
+        url.searchParams.delete('seek');
+        url.searchParams.set('practiceRoute', String(routeIndex));
+        location.href = url.toString();
+      },
+      onOpenSeasonRun: (run) => {
+        const url = new URL(location.href);
+        url.searchParams.delete('practiceRoute');
+        url.searchParams.delete('practiceDay');
+        url.searchParams.delete('seek');
+        if (run.kind === 'practice' && run.day != null) {
+          url.searchParams.set('practiceDay', String(run.day));
+        } else if (run.kind === 'christmas') {
+          url.searchParams.set('seek', 'lift');
+        } else if (run.kind === 'goodbye') {
+          url.searchParams.set('seek', 'goodbye');
+        }
+        location.href = url.toString();
+      },
     });
     document.body.classList.add('is-admin');
+    document.body.classList.remove('is-visitor-view');
     panelObserver.observe(document.querySelector('.dev-panel')!);
     updateInsets();
-    // Handle for automated checks and console poking.
     Object.assign(window, {
       __santa: { schedule, clock, state: stateNow, setView, view: () => view.kind, following: () => view.isFollowing(), debug: () => view.debug(), insets: () => insets },
     });
   };
 
-  /** Admin "Visitor view": hide the dev panel and follow the real clock, exactly as visitors see it. */
+  /** Map unlocked as a normal visitor sees it (no admin UI). Exit returns to Elf HQ tools. */
   let backBtn: HTMLButtonElement | null = null;
-  const setVisitorView = (on: boolean): void => {
-    document.body.classList.toggle('is-visitor-view', on);
-    if (on) {
-      clock.goLive();
-      view.recenter(stateNow());
-      if (!backBtn) {
-        backBtn = document.createElement('button');
-        backBtn.type = 'button';
-        backBtn.className = 'admin-btn visitor-exit';
-        backBtn.textContent = '🛠 Dev tools';
-        backBtn.title = 'Leave visitor view';
-        backBtn.addEventListener('click', () => setVisitorView(false));
-        app.appendChild(backBtn);
-      }
+  const enableVisitorChrome = (): void => {
+    document.body.classList.add('is-admin', 'is-visitor-view');
+    clock.goLive();
+    view.recenter(stateNow());
+    if (!backBtn) {
+      backBtn = document.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'admin-btn visitor-exit';
+      backBtn.textContent = '🛠 Dev tools';
+      backBtn.title = 'Leave visitor view';
+      backBtn.addEventListener('click', leaveVisitorView);
+      app.appendChild(backBtn);
     }
     updateInsets();
   };
@@ -209,29 +358,73 @@ async function startTracker(): Promise<Tracker> {
   };
   requestAnimationFrame(frame);
 
-  const wanted = new URLSearchParams(location.search).get('view') ?? localStorage.getItem(VIEW_PREF);
+  const params = new URLSearchParams(location.search);
+  const wanted = params.get('view') ?? localStorage.getItem(VIEW_PREF);
   if (wanted === '3d') void setView('3d');
 
-  return { enableDevTools };
+  if (!visitor) {
+    const seek = params.get('seek');
+    if (seek === 'lift') clock.seek(schedule.start);
+    else if (seek === 'goodbye' && schedule.goodbyeFromIndex != null) {
+      clock.seek(schedule.stops[schedule.goodbyeFromIndex]!.takeoff);
+    }
+  }
+
+  return { enableDevTools, enableVisitorChrome };
 }
 
-function start(): Promise<Tracker> {
-  tracker ??= startTracker();
+function start(opts: { visitor?: boolean } = {}): Promise<Tracker> {
+  tracker ??= startTracker(opts);
   return tracker;
 }
 
-// Admins skip the lock (a saved session logs in straight away, before the lock check).
-if (ADMIN_LOGIN) setupAdmin(app, () => void start().then((t) => t.enableDevTools()));
+async function boot(): Promise<void> {
+  const year = resolveTripYear();
+  const christmas = withGoodbyeRun(buildSchedule(await loadRoute(year)));
+  season = seasonFor(Date.now(), christmas.start);
 
-if (!tracker) {
-  if (season.open) void start();
-  else removeLock = showLock(app, season.opensAt, () => void start());
+  const visitor = readVisitorView();
+  // Visitor preview only makes sense while signed in as admin.
+  if (visitor) {
+    try {
+      if (sessionStorage.getItem('santa-tracker:admin') !== '1') writeVisitorView(false);
+    } catch {
+      writeVisitorView(false);
+    }
+  }
+  const asVisitor = readVisitorView();
+
+  if (ADMIN_LOGIN) {
+    setupAdmin(app, () =>
+      void start({ visitor: asVisitor }).then((t) => (asVisitor ? t.enableVisitorChrome() : t.enableDevTools())),
+    );
+  }
+
+  if (!tracker) {
+    if (asVisitor || season.open) {
+      void start({ visitor: asVisitor }).then((t) => {
+        if (asVisitor) t.enableVisitorChrome();
+      });
+    } else {
+      removeLock = showLock(app, season.opensAt, () => void start(), {
+        phase: season.lockPhase,
+        takeoffAt: season.takeoffAt,
+        practiceAt: season.nextPracticeAt,
+        practiceName: season.practiceName,
+        practiceWhere: season.practiceWhere,
+      });
+    }
+  }
+
+  const closeTimer = window.setInterval(() => {
+    const now = Date.now();
+    if (now < season.closesAt) return;
+    season = seasonFor(now, christmas.start);
+    if (!document.body.classList.contains('is-admin')) {
+      window.clearInterval(closeTimer);
+      location.reload();
+    }
+  }, 10_000);
 }
 
-// The season ends on Dec 28: visitors who still have the page open are sent back to the
-// lock screen (now counting down to next year). Admins keep their session.
-const closeTimer = window.setInterval(() => {
-  if (Date.now() < season.closesAt || !tracker) return;
-  window.clearInterval(closeTimer);
-  if (!document.body.classList.contains('is-admin')) location.reload();
-}, 10_000);
+void boot();

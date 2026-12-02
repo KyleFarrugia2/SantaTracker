@@ -28,6 +28,11 @@ function writeSession(on: boolean): void {
 /** Forget the admin session and reload without the tools. */
 export function logoutAdmin(): void {
   writeSession(false);
+  try {
+    sessionStorage.removeItem('santa-tracker:visitor-view');
+  } catch {
+    /* private mode */
+  }
   location.reload();
 }
 
@@ -43,7 +48,7 @@ export function setupAdmin(parent: HTMLElement, onLogin: () => void): void {
     <form method="dialog" class="admin-form" novalidate>
       <div class="ribbon" aria-hidden="true"></div>
       <h2>Elf HQ login</h2>
-      <p class="admin-hint">Admins only. Unlocks the timeline tools.</p>
+      <p class="admin-hint">Elves only!</p>
       <label>Username<input name="user" autocomplete="username" autocapitalize="off" spellcheck="false" required /></label>
       <label>Password<input name="pass" type="password" autocomplete="current-password" required /></label>
       <p class="admin-error" role="alert"></p>
@@ -60,8 +65,15 @@ export function setupAdmin(parent: HTMLElement, onLogin: () => void): void {
 
   let loggedIn = readSession();
   const render = () => {
-    btn.textContent = loggedIn ? '🔓 Log out' : '🔒 Admin';
-    btn.title = loggedIn ? 'Log out of admin' : 'Admin login';
+    if (loggedIn) {
+      btn.classList.remove('is-login');
+      btn.innerHTML = '🔓 Log out';
+      btn.title = 'Log out of admin';
+    } else {
+      btn.classList.add('is-login');
+      btn.innerHTML = `<span class="admin-btn-title">🔒 Admin</span><span class="admin-btn-sub">Elves only!</span>`;
+      btn.title = 'Admin login · elves only';
+    }
   };
   render();
 

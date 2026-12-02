@@ -4,18 +4,27 @@
 import './devPanel.css';
 import { PREVIEW_SPEEDS, type SimClock } from '../clock';
 import type { SantaState } from '../route/position';
+import { CATALOG } from '../data/catalog';
+import { PRACTICE, PRACTICE_ROUTES, practiceWindows, type SeasonRun } from '../route/practice';
 import type { Schedule } from '../route/schedule';
 import { formatDuration, formatOffset, formatUtc } from '../route/time';
 
 const NUM = new Intl.NumberFormat('en-US');
+const cityById = new Map(CATALOG.map((s) => [s.id, s.city]));
 
 export interface DevPanelHooks {
   /** Called after a jump (stop click) so the map can recentre on Santa. */
   onJump: () => void;
   /** Log out of admin (removes the panel). */
   onLogout: () => void;
-  /** Hide the dev tools and watch the site exactly as visitors see it. */
+  /** Unlock the map as a normal visitor would see it right now (no admin UI). */
   onVisitorView: () => void;
+  /** Reload into a preview of one of the five practice circuits. */
+  onPreviewPractice: (routeIndex: number) => void;
+  /** Jump to a practice night, Christmas Eve, or the goodbye run. */
+  onOpenSeasonRun: (run: SeasonRun) => void;
+  /** Full December timeline: every test run through official lift-off (and goodbye). */
+  seasonRuns: SeasonRun[];
 }
 
 export class DevPanel {
@@ -34,13 +43,25 @@ export class DevPanel {
   constructor(parent: HTMLElement, private readonly schedule: Schedule, private readonly clock: SimClock, hooks: DevPanelHooks) {
     const s = schedule;
     const r = s.report;
+    const seek = new URLSearchParams(location.search).get('seek');
+    const practiceNight =
+      s.mode === 'practice' ? practiceWindows(s.year).find((w) => Math.abs(w.opensAt - s.start) < 60_000) : null;
+    const activeId =
+      practiceNight != null
+        ? `practice-${practiceNight.day}`
+        : seek === 'goodbye'
+          ? 'goodbye'
+          : s.mode === 'christmas'
+            ? 'christmas'
+            : '';
+
     this.root = document.createElement('aside');
     this.root.className = 'dev-panel';
     this.root.innerHTML = `
       <div class="dev-head">
                 <span class="dev-tag">DEV</span>
         <span class="dev-title">Timeline</span>
-        <button type="button" class="dev-visitor" title="See the site exactly as visitors do">👁 Visitor view</button>
+        <button type="button" class="dev-visitor" title="Preview the map as if it unlocked now for a visitor">👁 Visitor view</button>
         <button type="button" class="dev-logout" title="Log out of admin">Log out</button>
         <button type="button" class="dev-collapse" aria-expanded="true" title="Collapse panel">▾</button>
       </div>
@@ -64,7 +85,53 @@ export class DevPanel {
           }</dd></div>
           <div><dt>Flight</dt><dd>${NUM.format(s.cruiseKmh)} km/h cruise · ${NUM.format(Math.round(r.totalFlightKm))} km total</dd></div>
           <div><dt>Presents</dt><dd>${NUM.format(s.totalPresents)} (= sum of national figures)</dd></div>
+          ${
+            s.mode === 'practice'
+              ? `<div><dt>Practice</dt><dd>Route ${(s.practiceRouteIndex ?? 0) + 1}/5 · ${escapeHtml(s.practiceLabel ?? '')}</dd></div>`
+              : s.goodbyeFromIndex != null
+                ? `<div><dt>Goodbye</dt><dd>Dec 26 world lap from stop #${s.goodbyeFromIndex}</dd></div>`
+                : ''
+          }
         </dl>
+        <details class="dev-practice" open>
+          <summary>Season runs (test nights → lift-off)</summary>
+          <ol class="dev-season-list">
+            ${hooks.seasonRuns
+              .map((run) => {
+                const active = run.id === activeId || (run.kind === 'christmas' && s.mode === 'christmas' && activeId === 'christmas');
+                return `<li class="dev-season-item${active ? ' is-active' : ''}" data-kind="${run.kind}">
+                  <div class="dev-practice-head">
+                    <strong>${escapeHtml(run.label)}</strong>
+                    <button type="button" class="dev-btn dev-season-open" data-run="${escapeHtml(run.id)}">Open</button>
+                  </div>
+                  <p class="dev-practice-nights">${escapeHtml(run.detail)}</p>
+                </li>`;
+              })
+              .join('')}
+          </ol>
+        </details>
+        <details class="dev-practice">
+          <summary>Practice route templates (5)</summary>
+          <ol class="dev-practice-list">
+            ${PRACTICE_ROUTES.map((route, i) => {
+              const nights = practiceWindows(s.year)
+                .filter((w) => w.routeIndex === i)
+                .map((w) => `Dec ${w.day}`)
+                .join(', ');
+              const cities = route.stopIds.map((id) => cityById.get(id) ?? id).join(' → ');
+              const active = s.mode === 'practice' && s.practiceRouteIndex === i;
+              return `<li class="dev-practice-item${active ? ' is-active' : ''}">
+                <div class="dev-practice-head">
+                  <strong>${i + 1}. ${escapeHtml(route.name)}</strong>
+                  <button type="button" class="dev-btn dev-practice-preview" data-practice="${i}">Preview</button>
+                </div>
+                <p>${escapeHtml(route.blurb)}</p>
+                <p class="dev-practice-path">${escapeHtml(cities)}</p>
+                <p class="dev-practice-nights">Nights: ${nights || '—'} · map unlocks ${PRACTICE.unlockHoursBefore}h before ${PRACTICE.startHour}:00 CET · ${PRACTICE.durationHours}h flight</p>
+              </li>`;
+            }).join('')}
+          </ol>
+        </details>
         ${s.errors.length ? `<ul class="dev-errors">${s.errors.slice(0, 20).map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>` : ''}
         ${r.misses.length ? `<ul class="dev-errors">${r.misses.map((m) => `<li>${escapeHtml(`${m.city}, ${m.country}: ${m.localArrival} local, ${m.reason}`)}</li>`).join('')}</ul>` : ''}
         <div class="dev-list-head" aria-hidden="true"><span>#</span><span>Stop</span><span>Local</span><span>Flight</span><span>Deliv.</span><span>UTC</span></div>
@@ -141,6 +208,16 @@ export class DevPanel {
     });
     this.root.querySelector('.dev-logout')!.addEventListener('click', hooks.onLogout);
     this.root.querySelector('.dev-visitor')!.addEventListener('click', hooks.onVisitorView);
+    this.root.querySelectorAll<HTMLButtonElement>('.dev-practice-preview').forEach((btn) => {
+      btn.addEventListener('click', () => hooks.onPreviewPractice(Number(btn.dataset.practice)));
+    });
+    const byId = new Map(hooks.seasonRuns.map((run) => [run.id, run]));
+    this.root.querySelectorAll<HTMLButtonElement>('.dev-season-open').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const run = byId.get(btn.dataset.run ?? '');
+        if (run) hooks.onOpenSeasonRun(run);
+      });
+    });
   }
 
   update(state: SantaState): void {
