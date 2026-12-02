@@ -69,6 +69,15 @@ describe('coverage', () => {
     for (const d of s.dropped) expect(CATALOG.find((c) => c.id === d.id)?.role).toBe('regional');
     expect(drops.length + s.dropped.length).toBe(CATALOG.length);
   });
+
+  it('visits everywhere: no stop is dropped and nothing misses its window', () => {
+    expect(s.dropped).toEqual([]);
+    expect(file.report.misses).toEqual([]);
+    expect(drops.length).toBe(CATALOG.length);
+    for (const id of ['palermo', 'cagliari', 'ajaccio', 'palma', 'heraklion', 'taipei', 'pristina', 'stanley']) {
+      expect(drops.some((x) => x.id === id), id).toBe(true);
+    }
+  });
 });
 
 describe('timing', () => {

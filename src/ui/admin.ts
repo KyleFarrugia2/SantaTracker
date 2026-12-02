@@ -41,6 +41,7 @@ export function setupAdmin(parent: HTMLElement, onLogin: () => void): void {
   dialog.className = 'admin-dialog';
   dialog.innerHTML = `
     <form method="dialog" class="admin-form" novalidate>
+      <div class="ribbon" aria-hidden="true"></div>
       <h2>Elf HQ login</h2>
       <p class="admin-hint">Admins only. Unlocks the timeline tools.</p>
       <label>Username<input name="user" autocomplete="username" autocapitalize="off" spellcheck="false" required /></label>
@@ -59,7 +60,7 @@ export function setupAdmin(parent: HTMLElement, onLogin: () => void): void {
 
   let loggedIn = readSession();
   const render = () => {
-    btn.textContent = loggedIn ? 'Log out' : 'Admin';
+    btn.textContent = loggedIn ? '🔓 Log out' : '🔒 Admin';
     btn.title = loggedIn ? 'Log out of admin' : 'Admin login';
   };
   render();

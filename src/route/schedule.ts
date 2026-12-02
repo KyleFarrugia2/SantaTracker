@@ -88,7 +88,7 @@ export function buildSchedule(route: RouteFile): Schedule {
     deliveryStops: drops.length,
     coveredCountries: COUNTRIES.filter((c) => covered.has(c)).length,
     totalCountries: COUNTRIES.length,
-    territories: drops.filter((s) => s.role === 'territory').length,
+    territories: new Set(drops.filter((s) => s.role === 'territory').map((s) => s.country)).size,
     totalPresents: presents,
     report: route.report,
     dropped: route.dropped,

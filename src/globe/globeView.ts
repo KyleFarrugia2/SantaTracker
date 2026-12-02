@@ -19,6 +19,16 @@ import { buildSleigh, type SleighModel } from './sleigh';
  */
 const D2R = Math.PI / 180;
 const SLEIGH_SCALE = 0.011;
+/** Follow view defaults: an elevated three-quarter view from behind and to the side. */
+const DEFAULT_YAW = 0.7;
+const DEFAULT_PITCH = 0.65;
+const DEFAULT_FOLLOW_DIST = 0.214;
+/** Closest follow distance: a close-up of Santa's face and hat. */
+const MIN_FOLLOW_DIST = 0.008;
+const MAX_FOLLOW_DIST = 4;
+/** Close-up angle: in front of Santa, a little to one side and slightly above his face. */
+const FACE_YAW = 2.5;
+const FACE_PITCH = 0.18;
 const GROUND = 1.0;
 const TRAIL_R = 1.0035;
 const SAMPLE_KM = 150;
@@ -86,7 +96,16 @@ export class GlobeView implements TrackerView {
   private readonly camLook = new THREE.Vector3();
   private readonly camUp = new THREE.Vector3(0, 1, 0);
   private readonly fwdSmooth = new THREE.Vector3(1, 0, 0);
-  private followZoom = 1;
+  /**
+   * Follow camera orbit around Santa's head, relative to his direction of travel:
+   * yaw 0 is straight behind, PI is in front (looking at his face); pitch is the
+   * height angle; distance is in globe radii. Drag orbits, wheel/pinch zooms.
+   */
+  private orbitYaw = DEFAULT_YAW;
+  private orbitPitch = DEFAULT_PITCH;
+  private followDist = DEFAULT_FOLLOW_DIST;
+  private lastInput = 0;
+  private readonly focus = new THREE.Vector3();
   private freeDir = new THREE.Vector3(0, 0.5, 1).normalize();
   private freeDist = 3;
   private lastLeg = -2;
@@ -339,9 +358,9 @@ export class GlobeView implements TrackerView {
   }
 
   debug(): ViewDebug {
-    const v = this.sleighRoot.position.clone().project(this.camera);
+    const v = this.sleigh.head.getWorldPosition(new THREE.Vector3()).project(this.camera);
     const r = this.renderer.domElement.getBoundingClientRect();
-    return { x: ((v.x + 1) / 2) * r.width, y: ((1 - v.y) / 2) * r.height, gifts: this.gifts.count - 1, delivering: this.ring.visible && this.drops[0].visible };
+    return { x: ((v.x + 1) / 2) * r.width, y: ((1 - v.y) / 2) * r.height, gifts: this.gifts.count - 1, delivering: this.ring.visible && this.drops[0].visible, camDist: this.camPos.distanceTo(this.camLook) };
   }
 
   // ---------------------------------------------------------------- scene parts
@@ -580,28 +599,42 @@ export class GlobeView implements TrackerView {
       this.fwdSmooth.lerp(fwd, this.snapNext || rm ? 1 : 1 - Math.exp(-dt * 1.5));
       this.fwdSmooth.sub(up.clone().multiplyScalar(this.fwdSmooth.dot(up))).normalize();
       if (!Number.isFinite(this.fwdSmooth.x)) this.fwdSmooth.copy(fwd);
-      // Portrait screens have a narrow field of view: pull back so the whole team fits.
-      const z = this.followZoom * (this.camera.aspect < 1 ? 1.5 : 1);
-      // Elevated three-quarter view from behind and to the side, so the sleigh reads as a silhouette.
+      // Portrait screens have a narrow field of view: pull back so the whole team fits
+      // (not when zoomed right in on Santa's face).
+      const dist = this.followDist * (this.camera.aspect < 1 && this.followDist > 0.05 ? 1.5 : 1);
+      // Orbit around Santa's face in his own frame, so the view turns with the sleigh.
       const side = new THREE.Vector3().crossVectors(this.fwdSmooth, up).normalize();
-      pos.copy(santa).addScaledVector(up, 0.13 * z).addScaledVector(this.fwdSmooth, -0.13 * z).addScaledVector(side, 0.11 * z);
-      look.copy(santa);
+      const cp = Math.cos(this.orbitPitch);
+      const dir = new THREE.Vector3()
+        .addScaledVector(this.fwdSmooth, -Math.cos(this.orbitYaw) * cp)
+        .addScaledVector(side, Math.sin(this.orbitYaw) * cp)
+        .addScaledVector(up, Math.sin(this.orbitPitch));
+      this.sleigh.head.getWorldPosition(this.focus);
+      pos.copy(this.focus).addScaledVector(dir, dist);
+      // Never inside the globe: lift the camera, Santa stays centred because it looks at him.
+      const minR = GROUND + 0.002;
+      if (pos.length() < minR) pos.setLength(minR);
+      look.copy(this.focus);
       camUp.copy(up);
+      this.setNear(Math.min(0.002, Math.max(0.00015, dist * 0.08)));
     } else {
       pos.copy(this.freeDir).multiplyScalar(this.freeDist);
       look.set(0, 0, 0);
       camUp.set(0, 1, 0);
+      this.setNear(0.002);
     }
     const far = this.camPos.distanceTo(pos) > 0.8;
-    const k = this.snapNext || rm || far ? 1 : 1 - Math.exp(-dt * 5);
+    // Respond quickly while the user is dragging or zooming, ease gently otherwise.
+    const rate = performance.now() - this.lastInput < 400 ? 18 : 5;
+    const k = this.snapNext || rm || far ? 1 : 1 - Math.exp(-dt * rate);
     if (this.follow && (this.locked || k === 1)) {
       // Locked on: Santa stays exactly centred; only the camera's offset from him is
       // smoothed, so turns at each stop are eased but fast travel never leaves him behind.
-      if (!this.locked || k === 1) this.offset.copy(pos).sub(santa);
-      else this.offset.lerp(pos.clone().sub(santa), k);
+      if (!this.locked || k === 1) this.offset.copy(pos).sub(look);
+      else this.offset.lerp(pos.clone().sub(look), k);
       this.locked = true;
-      this.camPos.copy(santa).add(this.offset);
-      this.camLook.copy(santa);
+      this.camPos.copy(look).add(this.offset);
+      this.camLook.copy(look);
     } else {
       // Easing between free orbit and follow; locks on once the camera has caught up.
       this.camPos.lerp(pos, k);
@@ -609,11 +642,18 @@ export class GlobeView implements TrackerView {
       if (this.follow && this.camPos.distanceTo(pos) < 0.003 && this.camLook.distanceTo(look) < 0.003) this.locked = true;
     }
     this.snapNext = false;
-    if (this.camPos.length() < 1.02) this.camPos.setLength(1.02);
+    const minR = this.follow ? GROUND + 0.002 : 1.02;
+    if (this.camPos.length() < minR) this.camPos.setLength(minR);
     this.camUp.lerp(camUp, k).normalize();
     this.camera.position.copy(this.camPos);
     this.camera.up.copy(this.camUp);
     this.camera.lookAt(this.camLook);
+  }
+
+  private setNear(near: number): void {
+    if (Math.abs(this.camera.near - near) < near * 0.05) return;
+    this.camera.near = near;
+    this.camera.updateProjectionMatrix();
   }
 
   // ---------------------------------------------------------------- input
@@ -644,8 +684,9 @@ export class GlobeView implements TrackerView {
         return;
       }
       if (moved < 4) return;
-      if (this.follow) this.setFollow(false, true);
-      this.rotate(dx, dy);
+      // Follow on: orbit around Santa and stay locked on him. Follow off: spin the globe.
+      if (this.follow) this.orbit(dx, dy);
+      else this.rotate(dx, dy);
     };
     const up = (e: PointerEvent) => {
       if (pointers.size === 1 && moved < 6) this.pick(e);
@@ -660,7 +701,7 @@ export class GlobeView implements TrackerView {
       'wheel',
       (e) => {
         e.preventDefault();
-        this.zoom(Math.exp(e.deltaY * 0.0012));
+        this.zoom(Math.exp(e.deltaY * (this.follow ? 0.0018 : 0.0012)));
       },
       { passive: false },
     );
@@ -676,8 +717,25 @@ export class GlobeView implements TrackerView {
 
   /** Wheel / pinch: in follow mode changes the follow distance, otherwise the orbit radius. */
   private zoom(factor: number): void {
-    if (this.follow) this.followZoom = Math.max(0.35, Math.min(8, this.followZoom * factor));
+    this.lastInput = performance.now();
+    if (this.follow) {
+      this.followDist = Math.max(MIN_FOLLOW_DIST, Math.min(MAX_FOLLOW_DIST, this.followDist * factor));
+      // Zooming in close swings gently round to the front, so the close-up is of his face.
+      if (factor < 1 && this.followDist < 0.06) {
+        const yaw = Math.atan2(Math.sin(this.orbitYaw), Math.cos(this.orbitYaw));
+        const step = Math.min(1, (1 - factor) * 1.5);
+        this.orbitYaw = yaw + ((yaw < 0 ? -FACE_YAW : FACE_YAW) - yaw) * step;
+        this.orbitPitch += (FACE_PITCH - this.orbitPitch) * step;
+      }
+    }
     else this.freeDist = Math.max(1.12, Math.min(6, 1 + (this.freeDist - 1) * factor));
+  }
+
+  /** Drag in follow mode: swing the camera round Santa (left/right) and up/down over him. */
+  private orbit(dx: number, dy: number): void {
+    this.lastInput = performance.now();
+    this.orbitYaw = (this.orbitYaw - dx * 0.006) % (Math.PI * 2);
+    this.orbitPitch = Math.max(-0.25, Math.min(1.45, this.orbitPitch + dy * 0.006));
   }
 
   private rotate(dx: number, dy: number): void {

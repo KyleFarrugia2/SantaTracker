@@ -1627,6 +1627,230 @@
    "year": 2025,
    "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
    "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=FRO"
+  },
+  {
+   "name": "Aruba",
+   "iso3": "ABW",
+   "population": 108785,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=ABW"
+  },
+  {
+   "name": "Bermuda",
+   "iso3": "BMU",
+   "population": 64555,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=BMU"
+  },
+  {
+   "name": "British Virgin Islands",
+   "iso3": "VGB",
+   "population": 39732,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=VGB"
+  },
+  {
+   "name": "Cayman Islands",
+   "iso3": "CYM",
+   "population": 75844,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=CYM"
+  },
+  {
+   "name": "Channel Islands",
+   "iso3": "CHI",
+   "population": 168466,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=CHI"
+  },
+  {
+   "name": "Curaçao",
+   "iso3": "CUW",
+   "population": 156263,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=CUW"
+  },
+  {
+   "name": "Gibraltar",
+   "iso3": "GIB",
+   "population": 40126,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=GIB"
+  },
+  {
+   "name": "Isle of Man",
+   "iso3": "IMN",
+   "population": 84118,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=IMN"
+  },
+  {
+   "name": "Kosovo",
+   "iso3": "XKX",
+   "population": 1576876,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=XKX"
+  },
+  {
+   "name": "Macao",
+   "iso3": "MAC",
+   "population": 685900,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MAC"
+  },
+  {
+   "name": "Northern Mariana Islands",
+   "iso3": "MNP",
+   "population": 43541,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MNP"
+  },
+  {
+   "name": "Sint Maarten",
+   "iso3": "SXM",
+   "population": 43923,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=SXM"
+  },
+  {
+   "name": "Saint Martin",
+   "iso3": "MAF",
+   "population": 24941,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=MAF"
+  },
+  {
+   "name": "Turks and Caicos Islands",
+   "iso3": "TCA",
+   "population": 46855,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=TCA"
+  },
+  {
+   "name": "US Virgin Islands",
+   "iso3": "VIR",
+   "population": 103792,
+   "year": 2025,
+   "source": "World Bank, World Development Indicators (SP.POP.TOTL)",
+   "url": "https://data.worldbank.org/indicator/SP.POP.TOTL?locations=VIR"
+  },
+  {
+   "name": "Taiwan",
+   "iso3": "TWN",
+   "population": 23112793,
+   "year": 2025,
+   "source": "UN DESA, World Population Prospects 2024 (medium variant, 2025), as tabulated by statisticstimes.com; the World Bank publishes no figure for this area",
+   "url": "https://statisticstimes.com/demographics/countries-by-population.php"
+  },
+  {
+   "name": "Western Sahara",
+   "iso3": "ESH",
+   "population": 600904,
+   "year": 2025,
+   "source": "UN DESA, World Population Prospects 2024 (medium variant, 2025), as tabulated by statisticstimes.com; the World Bank publishes no figure for this area",
+   "url": "https://statisticstimes.com/demographics/countries-by-population.php"
+  },
+  {
+   "name": "Falkland Islands",
+   "iso3": "FLK",
+   "population": 3469,
+   "year": 2025,
+   "source": "UN DESA, World Population Prospects 2024 (medium variant, 2025), as tabulated by statisticstimes.com; the World Bank publishes no figure for this area",
+   "url": "https://statisticstimes.com/demographics/countries-by-population.php"
+  },
+  {
+   "name": "Niue",
+   "iso3": "NIU",
+   "population": 1821,
+   "year": 2025,
+   "source": "UN DESA, World Population Prospects 2024 (medium variant, 2025), as tabulated by statisticstimes.com; the World Bank publishes no figure for this area",
+   "url": "https://statisticstimes.com/demographics/countries-by-population.php"
+  },
+  {
+   "name": "Saint Helena",
+   "iso3": "SHN",
+   "population": 5197,
+   "year": 2025,
+   "source": "UN DESA, World Population Prospects 2024 (medium variant, 2025), as tabulated by statisticstimes.com; the World Bank publishes no figure for this area",
+   "url": "https://statisticstimes.com/demographics/countries-by-population.php"
+  },
+  {
+   "name": "Cook Islands",
+   "iso3": "COK",
+   "population": 13263,
+   "year": 2025,
+   "source": "UN DESA, World Population Prospects 2024 (medium variant, 2025), as tabulated by statisticstimes.com; the World Bank publishes no figure for this area",
+   "url": "https://statisticstimes.com/demographics/countries-by-population.php"
+  },
+  {
+   "name": "Tokelau",
+   "iso3": "TKL",
+   "population": 2608,
+   "year": 2025,
+   "source": "UN DESA, World Population Prospects 2024 (medium variant, 2025), as tabulated by statisticstimes.com; the World Bank publishes no figure for this area",
+   "url": "https://statisticstimes.com/demographics/countries-by-population.php"
+  },
+  {
+   "name": "Anguilla",
+   "iso3": "AIA",
+   "population": 14728,
+   "year": 2025,
+   "source": "UN DESA, World Population Prospects 2024 (medium variant, 2025), as tabulated by statisticstimes.com; the World Bank publishes no figure for this area",
+   "url": "https://statisticstimes.com/demographics/countries-by-population.php"
+  },
+  {
+   "name": "Montserrat",
+   "iso3": "MSR",
+   "population": 4359,
+   "year": 2025,
+   "source": "UN DESA, World Population Prospects 2024 (medium variant, 2025), as tabulated by statisticstimes.com; the World Bank publishes no figure for this area",
+   "url": "https://statisticstimes.com/demographics/countries-by-population.php"
+  },
+  {
+   "name": "Wallis and Futuna",
+   "iso3": "WLF",
+   "population": 11194,
+   "year": 2025,
+   "source": "UN DESA, World Population Prospects 2024 (medium variant, 2025), as tabulated by statisticstimes.com; the World Bank publishes no figure for this area",
+   "url": "https://statisticstimes.com/demographics/countries-by-population.php"
+  },
+  {
+   "name": "Saint Pierre and Miquelon",
+   "iso3": "SPM",
+   "population": 5574,
+   "year": 2025,
+   "source": "UN DESA, World Population Prospects 2024 (medium variant, 2025), as tabulated by statisticstimes.com; the World Bank publishes no figure for this area",
+   "url": "https://statisticstimes.com/demographics/countries-by-population.php"
+  },
+  {
+   "name": "Saint Barthélemy",
+   "iso3": "BLM",
+   "population": 11414,
+   "year": 2025,
+   "source": "UN DESA, World Population Prospects 2024 (medium variant, 2025), as tabulated by statisticstimes.com; the World Bank publishes no figure for this area",
+   "url": "https://statisticstimes.com/demographics/countries-by-population.php"
+  },
+  {
+   "name": "Caribbean Netherlands",
+   "iso3": "BES",
+   "population": 31338,
+   "year": 2025,
+   "source": "UN DESA, World Population Prospects 2024 (medium variant, 2025), as tabulated by statisticstimes.com; the World Bank publishes no figure for this area",
+   "url": "https://statisticstimes.com/demographics/countries-by-population.php"
   }
  ]
 }

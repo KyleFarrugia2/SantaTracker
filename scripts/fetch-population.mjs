@@ -52,6 +52,14 @@ export const ISO3 = {
 export const TERRITORY_ISO3 = {
   'Hong Kong': 'HKG', 'Puerto Rico': 'PRI', Guam: 'GUM', 'American Samoa': 'ASM', 'New Caledonia': 'NCL',
   'French Polynesia': 'PYF', Greenland: 'GRL', 'Faroe Islands': 'FRO',
+  // Further territories with their own World Bank figure (not inside any national figure).
+  Aruba: 'ABW', Bermuda: 'BMU', 'British Virgin Islands': 'VGB', 'Cayman Islands': 'CYM', 'Channel Islands': 'CHI',
+  Curaçao: 'CUW', Gibraltar: 'GIB', 'Isle of Man': 'IMN', Kosovo: 'XKX', Macao: 'MAC', 'Northern Mariana Islands': 'MNP',
+  'Sint Maarten': 'SXM', 'Saint Martin': 'MAF', 'Turks and Caicos Islands': 'TCA', 'US Virgin Islands': 'VIR',
+  // Not published by the World Bank: filled from population-supplement.json (UN WPP 2024).
+  Taiwan: 'TWN', 'Western Sahara': 'ESH', 'Falkland Islands': 'FLK', Niue: 'NIU', 'Saint Helena': 'SHN',
+  'Cook Islands': 'COK', Tokelau: 'TKL', Anguilla: 'AIA', Montserrat: 'MSR', 'Wallis and Futuna': 'WLF',
+  'Saint Pierre and Miquelon': 'SPM', 'Saint Barthélemy': 'BLM', 'Caribbean Netherlands': 'BES',
 };
 
 const supplement = JSON.parse(readFileSync(new URL('../src/data/population-supplement.json', import.meta.url), 'utf8'));

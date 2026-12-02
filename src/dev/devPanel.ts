@@ -38,8 +38,9 @@ export class DevPanel {
     this.root.className = 'dev-panel';
     this.root.innerHTML = `
       <div class="dev-head">
-                <span class="dev-title">Timeline</span>
-        <button type="button" class="dev-visitor" title="See the site exactly as visitors do">Visitor view</button>
+                <span class="dev-tag">DEV</span>
+        <span class="dev-title">Timeline</span>
+        <button type="button" class="dev-visitor" title="See the site exactly as visitors do">👁 Visitor view</button>
         <button type="button" class="dev-logout" title="Log out of admin">Log out</button>
         <button type="button" class="dev-collapse" aria-expanded="true" title="Collapse panel">▾</button>
       </div>

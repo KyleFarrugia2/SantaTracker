@@ -121,20 +121,17 @@ export function flightMs(km: number, cfg: RouteConfig = ROUTE_CONFIG): number {
  * equally by the main stop and the other regional stops (largest-remainder rounding). The
  * main stop always takes part in that share, because it covers everywhere no regional stop
  * does. The served values of a country's stops therefore add up exactly to its national
- * figure. Territories serve their own figure.
+ * figure. Territories work the same way with their own figure.
  */
 function allocateServed(stops: Working[]): void {
   const byCountry = new Map<string, Working[]>();
   for (const s of stops) {
-    if (s.role === 'territory') {
-      s.served = TERRITORIES.get(s.country)!.population;
-      continue;
-    }
     if (!byCountry.has(s.country)) byCountry.set(s.country, []);
     byCountry.get(s.country)!.push(s);
   }
+  // Territories with several stops (Taiwan, Channel Islands) share their figure the same way.
   for (const [country, list] of byCountry) {
-    let left = NATIONAL.get(country)!.population;
+    let left = (NATIONAL.get(country) ?? TERRITORIES.get(country)!).population;
     const open: Working[] = [];
     for (const s of list) {
       const loc = LOCAL.get(s.id);
@@ -448,7 +445,7 @@ function buildFile(year: number, cfg: RouteConfig, r: ReturnType<typeof runOnce>
       nearTargetMinutes: cfg.nearTargetMinutes,
       misses,
       countriesCovered: COUNTRIES.filter((c) => covered.has(c)).length,
-      territories: r.seq.filter((s) => s.role === 'territory').length,
+      territories: new Set(r.seq.filter((s) => s.role === 'territory').map((s) => s.country)).size,
       totalServed: r.seq.reduce((a, s) => a + s.served, 0),
       worldTotal: WORLD_TOTAL,
       totalFlightKm: Math.round(totalKm),

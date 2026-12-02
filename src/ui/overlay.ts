@@ -1,8 +1,7 @@
 import type { ClockMode } from '../clock';
 import type { SantaState } from '../route/position';
 import type { Schedule, Stop } from '../route/schedule';
-import { formatDuration, formatUtc } from '../route/time';
-import { ICON_2D, ICON_3D, ICON_FOLLOW, ICON_MUSIC, sleighSvg } from './icons';
+import { formatUtc } from '../route/time';
 import { esc, localHM, NUM } from './stopInfo';
 
 export type ViewKind = '2d' | '3d';
@@ -13,22 +12,22 @@ export interface BoardHooks {
 }
 
 /**
- * The flight board: where Santa is, where he is going next and when he gets there (in that
- * place's local time), presents delivered, and the country summary. Desktop: a panel on the
- * left. Phones: a bottom sheet that expands for details.
+ * Santa's dashboard: Estimated Time of Arrival board (next stop, in that stop's local
+ * time), presents counter, where Santa is now with the country summary, and the
+ * Follow / 2D-3D / Music controls.
  */
 export class Overlay {
   readonly el: HTMLElement;
   private readonly $: Record<string, HTMLElement> = {};
-  private readonly followBtn: HTMLButtonElement;
+  private readonly follow: HTMLInputElement;
   private readonly viewBtns: HTMLButtonElement[];
-  /** Countries reached (any stop) after stop k's delivery. */
-  private readonly countriesAt: number[] = [];
+  /** Delivery stops finished / countries reached after stop k's delivery. */
   private readonly stopsAt: number[] = [];
+  private readonly countriesAt: number[] = [];
+  private readonly totalStops: number;
   private legKey = '';
   private tickKey = '';
   private lastPresents = -1;
-  private lastCountry = '';
 
   constructor(parent: HTMLElement, private readonly schedule: Schedule, hooks: BoardHooks) {
     const seen = new Set<string>();
@@ -41,79 +40,68 @@ export class Overlay {
       this.stopsAt.push(n);
       this.countriesAt.push(seen.size);
     }
+    this.totalStops = n;
 
     this.el = document.createElement('section');
-    this.el.className = 'board';
-    this.el.setAttribute('aria-label', "Santa's flight");
+    this.el.className = 'overlay';
     this.el.innerHTML = `
-      <button type="button" class="board-grip" aria-expanded="false" aria-label="Show flight details"><span></span></button>
-      <header class="board-head">
-        ${sleighSvg('board-mark')}
+      <div class="ribbon" aria-hidden="true"></div>
+      <header class="overlay-head">
         <h1>Santa Tracker</h1>
-        <span class="board-mode" data-el="mode" hidden>Preview</span>
+        <span class="mode-badge" data-mode="live">Live</span>
       </header>
+      <p class="overlay-status" data-el="status"></p>
 
-      <div class="board-next" data-el="next">
-        <p class="kicker" data-el="nextLabel">Next stop</p>
-        <div class="next-row">
-          <div class="next-place"><h2 data-el="nextCity"></h2><p data-el="nextCountry"></p></div>
-          <div class="next-eta"><span class="eta-time" data-el="eta"></span><span class="eta-zone" data-el="etaZone"></span></div>
-        </div>
-        <div class="countdown" data-el="countdown" role="timer" aria-live="off">
-          <span><b data-el="cdD">0</b><small>days</small></span>
-          <span><b data-el="cdH">00</b><small>hrs</small></span>
-          <span><b data-el="cdM">00</b><small>min</small></span>
-          <span><b data-el="cdS">00</b><small>sec</small></span>
-        </div>
-        <div class="leg-bar" aria-hidden="true"><span data-el="legFill"></span></div>
-        <p class="leg-meta" data-el="legMeta"></p>
+      <div class="eta" data-el="eta" data-phase="prelaunch">
+        <span class="eta-label" data-el="etaLabel">Estimated time of arrival</span>
+        <span class="eta-place"><span class="eta-city" data-el="etaCity"></span><span class="eta-country" data-el="etaCountry"></span></span>
+        <span class="eta-time"><span data-el="etaTime"></span><small data-el="etaZone">local time</small></span>
+        <span class="launch" aria-live="off">
+          <span class="launch-cell"><b data-el="launchD">0</b><small>days</small></span>
+          <span class="launch-cell"><b data-el="launchH">00</b><small>hours</small></span>
+          <span class="launch-cell"><b data-el="launchM">00</b><small>mins</small></span>
+          <span class="launch-cell"><b data-el="launchS">00</b><small>secs</small></span>
+        </span>
+        <span class="eta-sub" data-el="etaSub"></span>
+        <span class="eta-bar" aria-hidden="true"><span data-el="etaBar"></span></span>
       </div>
 
-      <div class="board-now">
-        <p class="kicker">Now</p>
-        <p class="now-line" data-el="nowLine"></p>
-        <p class="now-sub" data-el="nowSub"></p>
+      <div class="presents">
+        <span class="presents-label">Presents delivered</span>
+        <span class="presents-value" data-el="presents">0</span>
+        <span class="presents-here" data-el="presentsHere"></span>
       </div>
 
-      <dl class="board-stats">
-        <div class="stat-presents"><dt>Presents delivered</dt><dd data-el="presents">0</dd></div>
-        <div><dt>Stops</dt><dd><span data-el="stops">0</span><small> / ${n}</small></dd></div>
-        <div><dt>Countries</dt><dd><span data-el="countries">0</span><small> / ${schedule.totalCountries}</small></dd></div>
-      </dl>
+      <div class="now" data-el="now" data-active="false">
+        <span class="now-label" data-el="nowLabel"></span>
+        <span class="now-city" data-el="nowCity"></span>
+        <span class="now-detail" data-el="nowDetail"></span>
+        <span class="now-country" data-el="nowCountry"></span>
+      </div>
 
-      <div class="board-country" data-el="country"></div>
-
-      <div class="board-controls">
-        <div class="seg" role="group" aria-label="Map view">
-          <button type="button" data-view="2d" aria-pressed="true">${ICON_2D}<span>2D</span></button>
-          <button type="button" data-view="3d" aria-pressed="false">${ICON_3D}<span>3D</span></button>
+      <div class="overlay-toggles">
+        <label class="toggle">
+          <input type="checkbox" checked />
+          <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+          <span>Follow Santa</span>
+        </label>
+        <div class="view-switch" role="group" aria-label="Map view">
+          <button type="button" data-view="2d" aria-pressed="true">2D</button>
+          <button type="button" data-view="3d" aria-pressed="false">3D</button>
         </div>
-        <button type="button" class="ctl follow-btn" aria-pressed="true" title="Keep Santa in view">${ICON_FOLLOW}<span>Follow</span></button>
-        <button type="button" class="ctl music-btn" aria-pressed="false" title="Music">${ICON_MUSIC}<span>Music on</span></button>
+        <button type="button" class="music-btn" aria-pressed="false" title="Toggle music">♪ <span>Music off</span></button>
       </div>`;
     parent.appendChild(this.el);
     this.el.querySelectorAll<HTMLElement>('[data-el]').forEach((e) => (this.$[e.dataset.el!] = e));
-
-    this.followBtn = this.el.querySelector('.follow-btn')!;
-    this.followBtn.addEventListener('click', () => {
-      const on = this.followBtn.getAttribute('aria-pressed') !== 'true';
-      this.setFollow(on);
-      hooks.onFollow(on);
-    });
+    this.$.mode = this.el.querySelector('.mode-badge')!;
+    this.follow = this.el.querySelector('.toggle input')!;
+    this.follow.addEventListener('change', () => hooks.onFollow(this.follow.checked));
     this.viewBtns = [...this.el.querySelectorAll<HTMLButtonElement>('[data-view]')];
     this.viewBtns.forEach((b) => b.addEventListener('click', () => hooks.onView(b.dataset.view as ViewKind)));
-
-    const grip = this.el.querySelector<HTMLButtonElement>('.board-grip')!;
-    grip.addEventListener('click', () => {
-      const open = this.el.classList.toggle('is-open');
-      grip.setAttribute('aria-expanded', String(open));
-      grip.setAttribute('aria-label', open ? 'Hide flight details' : 'Show flight details');
-    });
   }
 
   setFollow(on: boolean): void {
-    this.followBtn.setAttribute('aria-pressed', String(on));
-    this.followBtn.classList.toggle('is-on', on);
+    this.follow.checked = on;
   }
 
   setView(kind: ViewKind, busy = false): void {
@@ -134,113 +122,121 @@ export class Overlay {
       $.presents.textContent = NUM.format(state.presentsDelivered);
     }
 
-    // Per-second parts.
+    // Per-second parts: countdowns and progress bar.
     const untilNext = state.nextArrival === null ? '' : countdown(state.nextArrival - state.time);
     const untilTakeoff = state.departsAt === null ? '' : countdown(state.departsAt - state.time);
-    const bar = state.phase === 'flying' ? state.legProgress : state.phase === 'complete' ? 1 : 0;
-    const tick = `${untilNext}|${untilTakeoff}|${Math.round(bar * 400)}|${state.phase}`;
+    const barFrac =
+      state.phase === 'flying' ? state.legProgress : state.phase === 'delivering' ? state.deliveryProgress : state.phase === 'complete' ? 1 : 0;
+    const tick = `${untilNext}|${untilTakeoff}|${Math.round(barFrac * 300)}|${state.phase}`;
     if (tick !== this.tickKey) {
       this.tickKey = tick;
-      $.legFill.style.transform = `scaleX(${Math.min(1, Math.max(0, bar))})`;
       if (state.phase === 'prelaunch') {
         const total = Math.max(0, Math.ceil((state.departsAt! - state.time) / 1000));
         const p = (v: number) => String(v).padStart(2, '0');
-        $.cdD.textContent = String(Math.floor(total / 86400));
-        $.cdH.textContent = p(Math.floor((total % 86400) / 3600));
-        $.cdM.textContent = p(Math.floor((total % 3600) / 60));
-        $.cdS.textContent = p(total % 60);
-      } else if (next) {
-        const eta = `in ${untilNext}`;
-        $.etaZone.textContent = next.role === 'home' ? `UTC · ${eta}` : `local · ${eta}`;
-        if (state.phase === 'delivering') $.legMeta.textContent = `Takes off in ${untilTakeoff}`;
-        else if (state.phase === 'waiting') $.legMeta.textContent = `Takes off at ${localHM(state.departsAt!, cur!)} local · in ${untilTakeoff}`;
-      }
-      if (state.phase === 'delivering' && cur) $.nowSub.textContent = `${NUM.format(cur.served)} people · ${Math.ceil((cur.depart - state.time) / 1000)} s left`;
+        $.launchD.textContent = String(Math.floor(total / 86400));
+        $.launchH.textContent = p(Math.floor((total % 86400) / 3600));
+        $.launchM.textContent = p(Math.floor((total % 3600) / 60));
+        $.launchS.textContent = p(total % 60);
+      } else if (next?.role === 'home') $.etaSub.textContent = `Landing in ${untilNext}`;
+      else if (next) $.etaSub.textContent = `${formatUtc(next.utc)} UTC · in ${untilNext}`;
+      if (state.phase === 'delivering') $.nowDetail.textContent = `${NUM.format(cur!.served)} people · leaves in ${untilTakeoff}`;
+      else if (state.phase === 'waiting') $.nowDetail.textContent = `Takes off at ${localHM(state.departsAt!, cur!)} local time · in ${untilTakeoff}`;
+      $.etaBar.style.transform = `scaleX(${Math.min(1, Math.max(0, barFrac))})`;
+      $.eta.dataset.bar = state.phase;
     }
 
     const key = `${state.phase}|${state.lastIndex}|${state.nextIndex}|${mode}`;
     if (key === this.legKey) return;
     this.legKey = key;
-    this.el.dataset.phase = state.phase;
-    $.mode.hidden = mode === 'live';
 
+    $.mode.dataset.mode = mode;
+    $.mode.textContent = mode === 'live' ? 'Live' : 'Preview';
+
+    const countries = this.schedule.totalCountries;
     const done = state.lastIndex === null ? 0 : state.phase === 'delivering' ? state.lastIndex - 1 : state.lastIndex;
-    $.stops.textContent = String(this.stopsAt[Math.max(0, done)] ?? 0);
-    $.countries.textContent = String(this.countriesAt[Math.max(0, done)] ?? 0);
+    const visited = this.countriesAt[Math.max(0, done)] ?? 0;
+    const lastDrop = stops[stops.length - 2];
+    $.status.textContent =
+      state.phase === 'prelaunch'
+        ? 'The sleigh is being loaded at the North Pole'
+        : state.phase === 'complete'
+          ? `Every present delivered · ${countries} countries`
+          : next?.role === 'home'
+            ? `All ${countries} countries delivered · flying home`
+            : `Stop ${this.stopsAt[Math.max(0, done)]} of ${this.totalStops} · ${visited} of ${countries} countries`;
 
-    // Next stop.
+    // ETA board: always about the next stop, in that stop's own local time.
+    $.eta.dataset.phase = state.phase;
     if (state.phase === 'prelaunch') {
       const first = stops[1];
-      $.nextLabel.textContent = 'Take-off in';
-      $.nextCity.textContent = 'North Pole';
-      $.nextCountry.textContent = '';
-      $.eta.textContent = '';
-      $.etaZone.textContent = '';
-      $.legMeta.textContent = `First stop ${placeShort(first)} at ${localHM(first.utc, first)} local`;
-    } else if (state.phase === 'complete') {
-      $.nextLabel.textContent = 'Journey complete';
-      $.nextCity.textContent = 'Back at the North Pole';
-      $.nextCountry.textContent = '';
-      $.eta.textContent = '';
-      $.etaZone.textContent = '';
-      $.legMeta.textContent = 'Every present delivered. Merry Christmas!';
+      $.etaLabel.textContent = 'Santa will launch in';
+      $.etaCity.textContent = 'From the North Pole';
+      $.etaCountry.textContent = '';
+      $.etaSub.textContent = `Take-off ${formatUtc(state.departsAt!)} UTC · first stop ${first.city}`;
+    } else if (next?.role === 'home') {
+      $.etaLabel.textContent = 'Heading home · estimated landing';
+      $.etaCity.textContent = next.city;
+      $.etaCountry.textContent = '';
+      $.etaTime.textContent = formatUtc(next.utc).slice(-5);
+      $.etaZone.textContent = 'UTC';
     } else if (next) {
-      const home = next.role === 'home';
-      $.nextLabel.textContent = home ? 'Heading home' : 'Next stop';
-      $.nextCity.textContent = next.city;
-      $.nextCountry.textContent = home || next.city === next.country ? '' : next.country;
-      $.eta.textContent = home ? formatUtc(next.utc).slice(-5) : localHM(next.utc, next);
-      if (state.phase === 'flying') $.legMeta.textContent = `${NUM.format(Math.round(next.flightKm))} km · ${formatDuration(next.flightMs)} flight`;
+      $.etaLabel.textContent = 'Estimated time of arrival';
+      $.etaCity.textContent = next.city;
+      $.etaCountry.textContent = next.city === next.country ? '' : next.country;
+      $.etaTime.textContent = localHM(next.utc, next);
+      $.etaZone.textContent = 'local time';
+    } else {
+      $.etaLabel.textContent = 'Journey complete';
+      $.etaCity.textContent = 'Back home at the North Pole';
+      $.etaCountry.textContent = '';
+      $.etaTime.textContent = 'Merry Christmas!';
+      $.etaZone.textContent = '';
+      $.etaSub.textContent = `Last delivery in ${lastDrop.city} · ${localHM(lastDrop.utc, lastDrop)} local time`;
     }
 
-    // Now.
-    if (state.phase === 'prelaunch') {
-      $.nowLine.textContent = 'Loading the sleigh at the North Pole';
-      $.nowSub.textContent = `Take-off ${formatUtc(state.departsAt!)} UTC`;
-    } else if (state.phase === 'complete') {
-      $.nowLine.textContent = 'Landed at the North Pole';
-      $.nowSub.textContent = `${formatUtc(stops[stops.length - 1].utc)} UTC`;
-    } else if (state.phase === 'flying') {
-      $.nowLine.textContent = cur!.role === 'origin' ? 'Flying south from the North Pole' : `Flying from ${cur!.city}`;
-      $.nowSub.textContent = cur!.role === 'origin' ? `Left ${formatUtc(cur!.depart)} UTC` : `Left at ${localHM(cur!.depart, cur!)} local`;
+    // Where Santa is now / was last.
+    $.now.dataset.active = String(state.phase === 'delivering');
+    $.presentsHere.textContent = state.phase === 'complete' ? 'Everyone on Earth 🎄' : '';
+    if (!cur) {
+      $.nowLabel.textContent = 'Santa is at';
+      $.nowCity.textContent = stops[0].city;
+      $.nowDetail.textContent = `Takes off ${formatUtc(state.departsAt!)} UTC`;
     } else if (state.phase === 'delivering') {
-      $.nowLine.textContent = `Delivering in ${placeShort(cur!)}`;
+      $.nowLabel.textContent = 'Delivering now';
+      $.nowCity.textContent = place(cur);
+    } else if (state.phase === 'waiting') {
+      $.nowLabel.textContent = 'Waiting for midnight to move west';
+      $.nowCity.textContent = place(cur);
+    } else if (cur.role === 'home') {
+      $.nowLabel.textContent = 'Final stop';
+      $.nowCity.textContent = place(lastDrop);
+      $.nowDetail.textContent = `Landed home ${formatUtc(cur.utc)} UTC`;
     } else {
-      $.nowLine.textContent = `Waiting in ${placeShort(cur!)}`;
-      $.nowSub.textContent = 'Until it is nearly midnight in the next time zone';
+      $.nowLabel.textContent = cur.role === 'origin' ? 'Took off from' : 'Last stop';
+      $.nowCity.textContent = place(cur);
+      $.nowDetail.textContent = cur.role === 'origin' ? `${formatUtc(cur.depart)} UTC` : `Left at ${localHM(cur.depart, cur)} local time`;
     }
 
     // Country summary: the place Santa is at, or flying to.
     const focus = state.phase === 'flying' || state.phase === 'prelaunch' ? next : cur;
-    const ck = focus ? String(focus.index) : '';
-    if (ck !== this.lastCountry) {
-      this.lastCountry = ck;
-      $.country.innerHTML = focus ? countrySummary(focus) : '';
-    }
+    $.nowCountry.innerHTML = focus && focus.national ? countrySummary(focus) : '';
   }
 }
 
-function placeShort(s: Stop): string {
-  return s.city === s.country || s.role === 'origin' ? s.city : `${s.city}, ${s.country}`;
+function place(s: Stop): string {
+  return s.role === 'origin' || s.role === 'home' || s.city === s.country ? s.city : `${s.city}, ${s.country}`;
 }
 
 function countrySummary(s: Stop): string {
-  if (!s.national) return '';
-  const n = s.national;
+  const n = s.national!;
   const src = /World Bank/.test(n.source) ? 'World Bank' : /Population Prospects/.test(n.source) ? 'UN WPP' : 'source';
-  const label = s.role === 'territory' ? `${esc(s.country)}${s.sovereign ? ` <small>territory of ${esc(s.sovereign)}</small>` : ''}` : esc(s.country);
-  const rows = [
-    `<div><dt>Population</dt><dd>${NUM.format(n.population)} <a href="${esc(n.url)}" target="_blank" rel="noopener">${src} ${n.year}</a></dd></div>`,
-  ];
+  let html = `${esc(s.country)}: ${NUM.format(n.population)} people <a href="${esc(n.url)}" target="_blank" rel="noopener">${src} ${n.year}</a>`;
   if (s.local)
-    rows.push(
-      `<div><dt>${esc(s.local.area)}</dt><dd>${NUM.format(s.local.population)} <a href="${esc(s.local.url)}" target="_blank" rel="noopener">census ${s.local.year}</a></dd></div>`,
-    );
-  rows.push(`<div><dt>Presents at ${esc(s.city)}</dt><dd>${NUM.format(s.served)}</dd></div>`);
-  return `<h3>${label}</h3><dl>${rows.join('')}</dl>`;
+    html += `<br>${esc(s.local.area)}: ${NUM.format(s.local.population)} <a href="${esc(s.local.url)}" target="_blank" rel="noopener">census ${s.local.year}</a>`;
+  return html;
 }
 
-/** 3d 04:05:06, 4:05:06 or 05:06. Partial seconds round up. */
+/** 3d 04:05:06, 4:05:06 or 05:06. Counts down, so partial seconds round up. */
 function countdown(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000));
   const d = Math.floor(total / 86400);

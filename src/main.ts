@@ -6,12 +6,14 @@ import { santaStateAt, type SantaState } from './route/position';
 import { buildSchedule, loadRoute, type Schedule } from './route/schedule';
 import { logoutAdmin, setupAdmin } from './ui/admin';
 import { showLock } from './ui/lock';
+import { startSnow } from './ui/snow';
 import { setupMusic } from './ui/music';
 import { Overlay, type ViewKind } from './ui/overlay';
 import type { Insets, TrackerView } from './views/types';
 
 const season = seasonFor();
 const app = document.getElementById('app')!;
+startSnow(app);
 const VIEW_PREF = 'santa-tracker:view';
 
 interface Tracker {
@@ -58,7 +60,7 @@ async function startTracker(): Promise<Tracker> {
     overlay.setFollow(on);
   };
   map2d.onFollow(userBrokeFollow);
-  setupMusic(document.querySelector<HTMLButtonElement>('.board .music-btn')!);
+  setupMusic(document.querySelector<HTMLButtonElement>('.overlay .music-btn')!);
 
   const activate = (next: TrackerView): void => {
     const state = stateNow();
@@ -119,19 +121,30 @@ async function startTracker(): Promise<Tracker> {
   };
 
   /** Keep Santa centred in the part of the screen the panels leave uncovered. */
+  /**
+   * Lay the views out around the floating panels so Follow keeps Santa in the middle of
+   * the visible area. Phones in portrait: the views start below the card (Santa can never
+   * hide under it, even at the North Pole). Elsewhere the card and dev panel float over
+   * the map and the centre is offset away from them.
+   */
+  let mapTop = -1;
   const updateInsets = (): void => {
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const next: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
-    const board = overlay.el.getBoundingClientRect();
-    if (board.width) {
-      if (board.width > w * 0.6) next.bottom = Math.max(0, h - board.top); // phone bottom sheet
-      else next.left = board.right;
+    const card = overlay.el.getBoundingClientRect();
+    const stacked = card.width > w * 0.6; // phone portrait: card spans the width
+    const top = stacked ? Math.round(card.bottom + 6) : 0;
+    if (top !== mapTop) {
+      mapTop = top;
+      document.documentElement.style.setProperty('--map-top', `${top}px`);
+      map2d.map.invalidateSize({ pan: false });
     }
-    const dev = document.querySelector('.dev-panel:not([hidden])')?.getBoundingClientRect();
-    if (dev && dev.height > 40 && !document.body.classList.contains('is-visitor-view')) {
-      if (dev.bottom < h * 0.6 && dev.width > w * 0.6) next.top = dev.bottom; // phones: docked at the top
-      else next.right = w - dev.left;
+    const next: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+    if (card.width && !stacked) next.left = card.right;
+    const dev = document.querySelector('.dev-panel')?.getBoundingClientRect();
+    if (dev && dev.height > 80 && !document.body.classList.contains('is-visitor-view')) {
+      if (dev.top > h * 0.3) next.bottom = h - dev.top; // docked along the bottom
+      else next.right = w - dev.left; // docked down the right side
     }
     insets = next;
     view.setInsets(next);
@@ -177,7 +190,7 @@ async function startTracker(): Promise<Tracker> {
         backBtn = document.createElement('button');
         backBtn.type = 'button';
         backBtn.className = 'admin-btn visitor-exit';
-        backBtn.textContent = 'Dev tools';
+        backBtn.textContent = '🛠 Dev tools';
         backBtn.title = 'Leave visitor view';
         backBtn.addEventListener('click', () => setVisitorView(false));
         app.appendChild(backBtn);

@@ -11,6 +11,8 @@ export interface SleighModel {
   group: THREE.Group;
   /** Lantern world-space anchor (for the glow sprite). */
   lantern: THREE.Object3D;
+  /** Santa's head (the follow camera aims at his face). */
+  head: THREE.Object3D;
   /** Leg pivots per reindeer: [frontL, frontR, backL, backR]. */
   legs: THREE.Object3D[][];
   deer: THREE.Object3D[];
@@ -101,6 +103,21 @@ export function buildSleigh(): SleighModel {
   brim.rotation.x = Math.PI / 2;
   brim.position.set(26.4 * S, -7.8 * S, 0);
   group.add(brim);
+  // Face (seen when the follow camera zooms in): eyes, rosy nose and cheeks.
+  const eyeM = mat('#2a1d18', { roughness: 0.3 });
+  const rosy = mat('#e88a7a');
+  const eyeG = geo(new THREE.SphereGeometry(0.38 * S, 8, 6));
+  for (const z of [-1.05, 1.05]) {
+    const eye = new THREE.Mesh(eyeG, eyeM);
+    eye.position.set(29.15 * S, -8.85 * S, z * S);
+    group.add(eye);
+    const cheek = new THREE.Mesh(geo(new THREE.SphereGeometry(0.55 * S, 8, 6)), rosy);
+    cheek.position.set(28.9 * S, -9.35 * S, z * 1.55 * S);
+    group.add(cheek);
+  }
+  const nose = new THREE.Mesh(geo(new THREE.SphereGeometry(0.62 * S, 10, 8)), rosy);
+  nose.position.set(30.0 * S, -9.0 * S, 0);
+  group.add(nose);
   const pom = new THREE.Mesh(geo(new THREE.SphereGeometry(1.1 * S, 8, 6)), white);
   pom.position.set(28.4 * S, -3.6 * S, 0);
   group.add(pom);
@@ -180,6 +197,7 @@ export function buildSleigh(): SleighModel {
   return {
     group,
     lantern,
+    head,
     legs,
     deer,
     dispose: () => disposables.forEach((d) => d.dispose()),

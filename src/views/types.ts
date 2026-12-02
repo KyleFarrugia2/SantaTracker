@@ -35,4 +35,6 @@ export interface ViewDebug {
   gifts: number;
   /** A delivery animation is showing. */
   delivering: boolean;
+  /** 3D only: camera distance from what it looks at (globe radii). */
+  camDist?: number;
 }

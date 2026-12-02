@@ -5,18 +5,20 @@
  * role
  *   main      – the one stop that covers a country in the 195-country list
  *               (src/data/countries.ts). Exactly one per country.
- *   regional  – an extra stop in a large or multi-timezone country. Optional: the
- *               planner may drop it to keep arrivals inside the window.
- *   territory – a dependent territory with its own World Bank population figure that
- *               is NOT part of any national figure (Hong Kong, Puerto Rico, Guam,
- *               American Samoa, New Caledonia, French Polynesia, Greenland, Faroe
- *               Islands). Delivered and counted separately; not one of the 195.
+ *   regional  – an extra stop in a country: a big city, island or region. Optional: the
+ *               planner may drop it to keep arrivals inside the window (today it drops none).
+ *   territory – an area with its own population figure that is NOT part of any national
+ *               figure (Hong Kong, Macao, Taiwan, Kosovo, Puerto Rico, Greenland, the
+ *               Channel Islands and 29 more; see scripts/fetch-population.mjs). Delivered
+ *               and counted separately; not one of the 195. A territory may have several
+ *               stops (Taipei and Kaohsiung), which share its figure.
  *
  * Territories whose people are already inside a national figure are regional stops
- * of that country instead: Réunion, Mayotte and French Guiana (France, World Bank
- * figure includes overseas departments) and Somaliland (Somalia). Places with no
- * sourced population (Antarctic bases, Western Sahara, Niue, St Helena, Falklands)
- * are not visited.
+ * of that country instead: Réunion, Mayotte, French Guiana, Guadeloupe and Martinique
+ * (France), Christmas Island, Cocos and Norfolk Island (Australia), Somaliland (Somalia).
+ * Islands and regions such as Sicily, Sardinia, Corsica, Crete or Madeira are regional
+ * stops too. The only places not visited are those with no sourced population:
+ * Antarctic research bases and the Pitcairn Islands.
  */
 export type StopRole = 'main' | 'regional' | 'territory';
 
@@ -414,4 +416,128 @@ export const CATALOG: readonly CatalogStop[] = [
   { id: "adak", city: "Adak", country: "United States", lat: 51.88, lon: -176.6581, timeZone: "America/Adak", role: "regional" },
   { id: "hilo", city: "Hilo", country: "United States", lat: 19.7074, lon: -155.0885, timeZone: "Pacific/Honolulu", role: "regional" },
   { id: "papeete", city: "Papeete", country: "French Polynesia", lat: -17.5516, lon: -149.5585, timeZone: "Pacific/Tahiti", role: "territory", sovereign: "France" },
+  // More territories, islands and regions, so every inhabited area with a sourced figure is visited.
+  { id: "oranjestad", city: "Oranjestad", country: "Aruba", lat: 12.524, lon: -70.027, timeZone: "America/Aruba", role: "territory", sovereign: "Netherlands" },
+  { id: "hamilton-bermuda", city: "Hamilton", country: "Bermuda", lat: 32.2949, lon: -64.7814, timeZone: "Atlantic/Bermuda", role: "territory", sovereign: "United Kingdom" },
+  { id: "road-town", city: "Road Town", country: "British Virgin Islands", lat: 18.4286, lon: -64.6185, timeZone: "America/Tortola", role: "territory", sovereign: "United Kingdom" },
+  { id: "george-town-cayman", city: "George Town", country: "Cayman Islands", lat: 19.2869, lon: -81.3674, timeZone: "America/Cayman", role: "territory", sovereign: "United Kingdom" },
+  { id: "st-helier", city: "St Helier, Jersey", country: "Channel Islands", lat: 49.1858, lon: -2.11, timeZone: "Europe/Jersey", role: "territory", sovereign: "United Kingdom" },
+  { id: "st-peter-port", city: "St Peter Port, Guernsey", country: "Channel Islands", lat: 49.455, lon: -2.5366, timeZone: "Europe/Guernsey", role: "territory", sovereign: "United Kingdom" },
+  { id: "willemstad", city: "Willemstad", country: "Curaçao", lat: 12.1091, lon: -68.9316, timeZone: "America/Curacao", role: "territory", sovereign: "Netherlands" },
+  { id: "gibraltar", city: "Gibraltar", country: "Gibraltar", lat: 36.1408, lon: -5.3536, timeZone: "Europe/Gibraltar", role: "territory", sovereign: "United Kingdom" },
+  { id: "douglas-iom", city: "Douglas", country: "Isle of Man", lat: 54.1523, lon: -4.4861, timeZone: "Europe/Isle_of_Man", role: "territory", sovereign: "United Kingdom" },
+  { id: "pristina", city: "Pristina", country: "Kosovo", lat: 42.6629, lon: 21.1655, timeZone: "Europe/Belgrade", role: "territory" },
+  { id: "macao", city: "Macao", country: "Macao", lat: 22.1987, lon: 113.5439, timeZone: "Asia/Macau", role: "territory", sovereign: "China" },
+  { id: "saipan", city: "Saipan", country: "Northern Mariana Islands", lat: 15.185, lon: 145.7467, timeZone: "Pacific/Saipan", role: "territory", sovereign: "United States" },
+  { id: "philipsburg", city: "Philipsburg", country: "Sint Maarten", lat: 18.026, lon: -63.0458, timeZone: "America/Lower_Princes", role: "territory", sovereign: "Netherlands" },
+  { id: "marigot", city: "Marigot", country: "Saint Martin", lat: 18.0679, lon: -63.0825, timeZone: "America/Marigot", role: "territory", sovereign: "France" },
+  { id: "cockburn-town", city: "Cockburn Town", country: "Turks and Caicos Islands", lat: 21.4612, lon: -71.1419, timeZone: "America/Grand_Turk", role: "territory", sovereign: "United Kingdom" },
+  { id: "charlotte-amalie", city: "Charlotte Amalie", country: "US Virgin Islands", lat: 18.3419, lon: -64.9307, timeZone: "America/St_Thomas", role: "territory", sovereign: "United States" },
+  { id: "taipei", city: "Taipei", country: "Taiwan", lat: 25.033, lon: 121.5654, timeZone: "Asia/Taipei", role: "territory" },
+  { id: "kaohsiung", city: "Kaohsiung", country: "Taiwan", lat: 22.6273, lon: 120.3014, timeZone: "Asia/Taipei", role: "territory" },
+  { id: "laayoune", city: "Laayoune", country: "Western Sahara", lat: 27.1253, lon: -13.1625, timeZone: "Africa/El_Aaiun", role: "territory" },
+  { id: "stanley", city: "Stanley", country: "Falkland Islands", lat: -51.6977, lon: -57.8517, timeZone: "Atlantic/Stanley", role: "territory", sovereign: "United Kingdom" },
+  { id: "alofi", city: "Alofi", country: "Niue", lat: -19.0553, lon: -169.9179, timeZone: "Pacific/Niue", role: "territory", sovereign: "New Zealand" },
+  { id: "jamestown-sh", city: "Jamestown", country: "Saint Helena", lat: -15.9244, lon: -5.7181, timeZone: "Atlantic/St_Helena", role: "territory", sovereign: "United Kingdom" },
+  { id: "avarua", city: "Avarua, Rarotonga", country: "Cook Islands", lat: -21.2075, lon: -159.775, timeZone: "Pacific/Rarotonga", role: "territory", sovereign: "New Zealand" },
+  { id: "fakaofo", city: "Fakaofo", country: "Tokelau", lat: -9.38, lon: -171.22, timeZone: "Pacific/Fakaofo", role: "territory", sovereign: "New Zealand" },
+  { id: "the-valley", city: "The Valley", country: "Anguilla", lat: 18.217, lon: -63.0578, timeZone: "America/Anguilla", role: "territory", sovereign: "United Kingdom" },
+  { id: "brades", city: "Brades", country: "Montserrat", lat: 16.7928, lon: -62.2106, timeZone: "America/Montserrat", role: "territory", sovereign: "United Kingdom" },
+  { id: "mata-utu", city: "Mata-Utu", country: "Wallis and Futuna", lat: -13.2825, lon: -176.1764, timeZone: "Pacific/Wallis", role: "territory", sovereign: "France" },
+  { id: "saint-pierre", city: "Saint-Pierre", country: "Saint Pierre and Miquelon", lat: 46.7811, lon: -56.1764, timeZone: "America/Miquelon", role: "territory", sovereign: "France" },
+  { id: "gustavia", city: "Gustavia", country: "Saint Barthélemy", lat: 17.8962, lon: -62.8498, timeZone: "America/St_Barthelemy", role: "territory", sovereign: "France" },
+  { id: "kralendijk", city: "Kralendijk, Bonaire", country: "Caribbean Netherlands", lat: 12.1443, lon: -68.2655, timeZone: "America/Kralendijk", role: "territory", sovereign: "Netherlands" },
+  { id: "palermo", city: "Palermo, Sicily", country: "Italy", lat: 38.1157, lon: 13.3615, timeZone: "Europe/Rome", role: "regional" },
+  { id: "cagliari", city: "Cagliari, Sardinia", country: "Italy", lat: 39.2238, lon: 9.1217, timeZone: "Europe/Rome", role: "regional" },
+  { id: "naples", city: "Naples", country: "Italy", lat: 40.8518, lon: 14.2681, timeZone: "Europe/Rome", role: "regional" },
+  { id: "venice", city: "Venice", country: "Italy", lat: 45.4408, lon: 12.3155, timeZone: "Europe/Rome", role: "regional" },
+  { id: "bari", city: "Bari", country: "Italy", lat: 41.1171, lon: 16.8719, timeZone: "Europe/Rome", role: "regional" },
+  { id: "ajaccio", city: "Ajaccio, Corsica", country: "France", lat: 41.9192, lon: 8.7386, timeZone: "Europe/Paris", role: "regional" },
+  { id: "lyon", city: "Lyon", country: "France", lat: 45.764, lon: 4.8357, timeZone: "Europe/Paris", role: "regional" },
+  { id: "marseille", city: "Marseille", country: "France", lat: 43.2965, lon: 5.3698, timeZone: "Europe/Paris", role: "regional" },
+  { id: "bordeaux", city: "Bordeaux", country: "France", lat: 44.8378, lon: -0.5792, timeZone: "Europe/Paris", role: "regional" },
+  { id: "pointe-a-pitre", city: "Pointe-à-Pitre, Guadeloupe", country: "France", lat: 16.2411, lon: -61.5331, timeZone: "America/Guadeloupe", role: "regional" },
+  { id: "fort-de-france", city: "Fort-de-France, Martinique", country: "France", lat: 14.6161, lon: -61.0588, timeZone: "America/Martinique", role: "regional" },
+  { id: "palma", city: "Palma, Mallorca", country: "Spain", lat: 39.5696, lon: 2.6502, timeZone: "Europe/Madrid", role: "regional" },
+  { id: "seville", city: "Seville", country: "Spain", lat: 37.3891, lon: -5.9845, timeZone: "Europe/Madrid", role: "regional" },
+  { id: "valencia", city: "Valencia", country: "Spain", lat: 39.4699, lon: -0.3763, timeZone: "Europe/Madrid", role: "regional" },
+  { id: "bilbao", city: "Bilbao", country: "Spain", lat: 43.263, lon: -2.935, timeZone: "Europe/Madrid", role: "regional" },
+  { id: "santa-cruz-tenerife", city: "Santa Cruz de Tenerife, Canary Islands", country: "Spain", lat: 28.4636, lon: -16.2518, timeZone: "Atlantic/Canary", role: "regional" },
+  { id: "funchal", city: "Funchal, Madeira", country: "Portugal", lat: 32.6669, lon: -16.9241, timeZone: "Atlantic/Madeira", role: "regional" },
+  { id: "ponta-delgada", city: "Ponta Delgada, Azores", country: "Portugal", lat: 37.7412, lon: -25.6756, timeZone: "Atlantic/Azores", role: "regional" },
+  { id: "porto", city: "Porto", country: "Portugal", lat: 41.1579, lon: -8.6291, timeZone: "Europe/Lisbon", role: "regional" },
+  { id: "heraklion", city: "Heraklion, Crete", country: "Greece", lat: 35.3387, lon: 25.1442, timeZone: "Europe/Athens", role: "regional" },
+  { id: "thessaloniki", city: "Thessaloniki", country: "Greece", lat: 40.6401, lon: 22.9444, timeZone: "Europe/Athens", role: "regional" },
+  { id: "rhodes", city: "Rhodes", country: "Greece", lat: 36.4341, lon: 28.2176, timeZone: "Europe/Athens", role: "regional" },
+  { id: "belfast", city: "Belfast", country: "United Kingdom", lat: 54.5973, lon: -5.9301, timeZone: "Europe/London", role: "regional" },
+  { id: "cardiff", city: "Cardiff", country: "United Kingdom", lat: 51.4816, lon: -3.1791, timeZone: "Europe/London", role: "regional" },
+  { id: "manchester", city: "Manchester", country: "United Kingdom", lat: 53.4808, lon: -2.2426, timeZone: "Europe/London", role: "regional" },
+  { id: "lerwick", city: "Lerwick, Shetland", country: "United Kingdom", lat: 60.153, lon: -1.1493, timeZone: "Europe/London", role: "regional" },
+  { id: "stornoway", city: "Stornoway, Outer Hebrides", country: "United Kingdom", lat: 58.2093, lon: -6.3865, timeZone: "Europe/London", role: "regional" },
+  { id: "cork", city: "Cork", country: "Ireland", lat: 51.8985, lon: -8.4756, timeZone: "Europe/Dublin", role: "regional" },
+  { id: "hamburg", city: "Hamburg", country: "Germany", lat: 53.5511, lon: 9.9937, timeZone: "Europe/Berlin", role: "regional" },
+  { id: "cologne", city: "Cologne", country: "Germany", lat: 50.9375, lon: 6.9603, timeZone: "Europe/Berlin", role: "regional" },
+  { id: "aarhus", city: "Aarhus", country: "Denmark", lat: 56.1629, lon: 10.2039, timeZone: "Europe/Copenhagen", role: "regional" },
+  { id: "ronne", city: "Rønne, Bornholm", country: "Denmark", lat: 55.1009, lon: 14.7066, timeZone: "Europe/Copenhagen", role: "regional" },
+  { id: "bergen", city: "Bergen", country: "Norway", lat: 60.3913, lon: 5.3221, timeZone: "Europe/Oslo", role: "regional" },
+  { id: "gothenburg", city: "Gothenburg", country: "Sweden", lat: 57.7089, lon: 11.9746, timeZone: "Europe/Stockholm", role: "regional" },
+  { id: "kiruna", city: "Kiruna", country: "Sweden", lat: 67.8558, lon: 20.2253, timeZone: "Europe/Stockholm", role: "regional" },
+  { id: "mariehamn", city: "Mariehamn, Åland", country: "Finland", lat: 60.0973, lon: 19.9348, timeZone: "Europe/Mariehamn", role: "regional" },
+  { id: "krakow", city: "Kraków", country: "Poland", lat: 50.0647, lon: 19.945, timeZone: "Europe/Warsaw", role: "regional" },
+  { id: "gdansk", city: "Gdańsk", country: "Poland", lat: 54.352, lon: 18.6466, timeZone: "Europe/Warsaw", role: "regional" },
+  { id: "split", city: "Split", country: "Croatia", lat: 43.5081, lon: 16.4402, timeZone: "Europe/Zagreb", role: "regional" },
+  { id: "antalya", city: "Antalya", country: "Türkiye", lat: 36.8969, lon: 30.7133, timeZone: "Europe/Istanbul", role: "regional" },
+  { id: "van", city: "Van", country: "Türkiye", lat: 38.5012, lon: 43.3729, timeZone: "Europe/Istanbul", role: "regional" },
+  { id: "kazan", city: "Kazan", country: "Russia", lat: 55.7963, lon: 49.1088, timeZone: "Europe/Moscow", role: "regional" },
+  { id: "sochi", city: "Sochi", country: "Russia", lat: 43.6028, lon: 39.7342, timeZone: "Europe/Moscow", role: "regional" },
+  { id: "lviv", city: "Lviv", country: "Ukraine", lat: 49.8397, lon: 24.0297, timeZone: "Europe/Kyiv", role: "regional" },
+  { id: "odesa", city: "Odesa", country: "Ukraine", lat: 46.4825, lon: 30.7233, timeZone: "Europe/Kyiv", role: "regional" },
+  { id: "naha", city: "Naha, Okinawa", country: "Japan", lat: 26.2124, lon: 127.6809, timeZone: "Asia/Tokyo", role: "regional" },
+  { id: "fukuoka", city: "Fukuoka", country: "Japan", lat: 33.5904, lon: 130.4017, timeZone: "Asia/Tokyo", role: "regional" },
+  { id: "haikou", city: "Haikou, Hainan", country: "China", lat: 20.044, lon: 110.1999, timeZone: "Asia/Shanghai", role: "regional" },
+  { id: "kunming", city: "Kunming", country: "China", lat: 25.0389, lon: 102.7183, timeZone: "Asia/Shanghai", role: "regional" },
+  { id: "jeju", city: "Jeju", country: "South Korea", lat: 33.4996, lon: 126.5312, timeZone: "Asia/Seoul", role: "regional" },
+  { id: "cebu", city: "Cebu", country: "Philippines", lat: 10.3157, lon: 123.8854, timeZone: "Asia/Manila", role: "regional" },
+  { id: "davao", city: "Davao", country: "Philippines", lat: 7.1907, lon: 125.4553, timeZone: "Asia/Manila", role: "regional" },
+  { id: "surabaya", city: "Surabaya", country: "Indonesia", lat: -7.2575, lon: 112.7521, timeZone: "Asia/Jakarta", role: "regional" },
+  { id: "balikpapan", city: "Balikpapan", country: "Indonesia", lat: -1.2379, lon: 116.8529, timeZone: "Asia/Makassar", role: "regional" },
+  { id: "kupang", city: "Kupang", country: "Indonesia", lat: -10.1772, lon: 123.607, timeZone: "Asia/Makassar", role: "regional" },
+  { id: "ambon", city: "Ambon", country: "Indonesia", lat: -3.6954, lon: 128.1814, timeZone: "Asia/Jayapura", role: "regional" },
+  { id: "kota-kinabalu", city: "Kota Kinabalu, Sabah", country: "Malaysia", lat: 5.9804, lon: 116.0735, timeZone: "Asia/Kuching", role: "regional" },
+  { id: "kuching", city: "Kuching, Sarawak", country: "Malaysia", lat: 1.5535, lon: 110.3593, timeZone: "Asia/Kuching", role: "regional" },
+  { id: "port-blair", city: "Port Blair, Andaman Islands", country: "India", lat: 11.6234, lon: 92.7265, timeZone: "Asia/Kolkata", role: "regional" },
+  { id: "kavaratti", city: "Kavaratti, Lakshadweep", country: "India", lat: 10.5626, lon: 72.6369, timeZone: "Asia/Kolkata", role: "regional" },
+  { id: "hyderabad", city: "Hyderabad", country: "India", lat: 17.385, lon: 78.4867, timeZone: "Asia/Kolkata", role: "regional" },
+  { id: "guwahati", city: "Guwahati", country: "India", lat: 26.1445, lon: 91.7362, timeZone: "Asia/Kolkata", role: "regional" },
+  { id: "lahore", city: "Lahore", country: "Pakistan", lat: 31.5204, lon: 74.3587, timeZone: "Asia/Karachi", role: "regional" },
+  { id: "chittagong", city: "Chittagong", country: "Bangladesh", lat: 22.3569, lon: 91.7832, timeZone: "Asia/Dhaka", role: "regional" },
+  { id: "flying-fish-cove", city: "Flying Fish Cove, Christmas Island", country: "Australia", lat: -10.4217, lon: 105.6791, timeZone: "Indian/Christmas", role: "regional" },
+  { id: "west-island", city: "West Island, Cocos (Keeling) Islands", country: "Australia", lat: -12.188, lon: 96.8297, timeZone: "Indian/Cocos", role: "regional" },
+  { id: "kingston-norfolk", city: "Kingston, Norfolk Island", country: "Australia", lat: -29.0545, lon: 167.9667, timeZone: "Pacific/Norfolk", role: "regional" },
+  { id: "townsville", city: "Townsville", country: "Australia", lat: -19.259, lon: 146.8169, timeZone: "Australia/Brisbane", role: "regional" },
+  { id: "dunedin", city: "Dunedin", country: "New Zealand", lat: -45.8788, lon: 170.5028, timeZone: "Pacific/Auckland", role: "regional" },
+  { id: "antofagasta", city: "Antofagasta", country: "Chile", lat: -23.6509, lon: -70.3975, timeZone: "America/Santiago", role: "regional" },
+  { id: "salta", city: "Salta", country: "Argentina", lat: -24.7821, lon: -65.4232, timeZone: "America/Argentina/Salta", role: "regional" },
+  { id: "florianopolis", city: "Florianópolis", country: "Brazil", lat: -27.5954, lon: -48.548, timeZone: "America/Sao_Paulo", role: "regional" },
+  { id: "fernando-de-noronha", city: "Fernando de Noronha", country: "Brazil", lat: -3.8547, lon: -32.424, timeZone: "America/Noronha", role: "regional" },
+  { id: "victoria-bc", city: "Victoria, British Columbia", country: "Canada", lat: 48.4284, lon: -123.3656, timeZone: "America/Vancouver", role: "regional" },
+  { id: "charlottetown", city: "Charlottetown, Prince Edward Island", country: "Canada", lat: 46.2382, lon: -63.1311, timeZone: "America/Halifax", role: "regional" },
+  { id: "saskatoon", city: "Saskatoon", country: "Canada", lat: 52.1332, lon: -106.67, timeZone: "America/Regina", role: "regional" },
+  { id: "key-west", city: "Key West", country: "United States", lat: 24.5551, lon: -81.78, timeZone: "America/New_York", role: "regional" },
+  { id: "lihue", city: "Lihue, Kauai", country: "United States", lat: 21.9811, lon: -159.3711, timeZone: "Pacific/Honolulu", role: "regional" },
+  { id: "kodiak", city: "Kodiak", country: "United States", lat: 57.79, lon: -152.4072, timeZone: "America/Anchorage", role: "regional" },
+  { id: "la-paz-bcs", city: "La Paz, Baja California Sur", country: "Mexico", lat: 24.1426, lon: -110.3128, timeZone: "America/Mazatlan", role: "regional" },
+  { id: "merida", city: "Mérida", country: "Mexico", lat: 20.9674, lon: -89.5926, timeZone: "America/Merida", role: "regional" },
+  { id: "san-andres", city: "San Andrés", country: "Colombia", lat: 12.5847, lon: -81.7006, timeZone: "America/Bogota", role: "regional" },
+  { id: "porlamar", city: "Porlamar, Margarita Island", country: "Venezuela", lat: 10.9577, lon: -63.8697, timeZone: "America/Caracas", role: "regional" },
+  { id: "roatan", city: "Roatán", country: "Honduras", lat: 16.3298, lon: -86.53, timeZone: "America/Tegucigalpa", role: "regional" },
+  { id: "santiago-de-cuba", city: "Santiago de Cuba", country: "Cuba", lat: 20.0247, lon: -75.8219, timeZone: "America/Havana", role: "regional" },
+  { id: "freeport", city: "Freeport, Grand Bahama", country: "Bahamas", lat: 26.5333, lon: -78.7, timeZone: "America/Nassau", role: "regional" },
+  { id: "zanzibar", city: "Zanzibar City", country: "Tanzania", lat: -6.1659, lon: 39.2026, timeZone: "Africa/Dar_es_Salaam", role: "regional" },
+  { id: "hadibu", city: "Hadibu, Socotra", country: "Yemen", lat: 12.6519, lon: 54.0239, timeZone: "Asia/Aden", role: "regional" },
+  { id: "port-mathurin", city: "Port Mathurin, Rodrigues", country: "Mauritius", lat: -19.6833, lon: 63.4167, timeZone: "Indian/Mauritius", role: "regional" },
+  { id: "dire-dawa", city: "Dire Dawa", country: "Ethiopia", lat: 9.6009, lon: 41.8501, timeZone: "Africa/Addis_Ababa", role: "regional" },
+  { id: "goma", city: "Goma", country: "DR Congo", lat: -1.6585, lon: 29.2205, timeZone: "Africa/Lubumbashi", role: "regional" },
+  { id: "oran", city: "Oran", country: "Algeria", lat: 35.6971, lon: -0.6308, timeZone: "Africa/Algiers", role: "regional" },
+  { id: "bata", city: "Bata", country: "Equatorial Guinea", lat: 1.8639, lon: 9.7658, timeZone: "Africa/Malabo", role: "regional" },
 ];

@@ -3,9 +3,8 @@
  * crossfading slideshow of Christmas pictures. Counts down to `unlockAt` and
  * calls `onUnlock` the moment it is reached.
  */
-import { ICON_MUSIC, sleighSvg } from './icons';
+import { sleighSvg } from './icons';
 import { setupMusic, TRACKS } from './music';
-import { startSnow } from './snow';
 
 const SLIDES = Object.values(
   import.meta.glob<string>('../assets/slides/*.jpg', { eager: true, query: '?url', import: 'default' }),
@@ -19,6 +18,7 @@ export function showLock(parent: HTMLElement, unlockAt: number, onUnlock: () => 
   el.innerHTML = `
     <div class="lock-slides" aria-hidden="true"><div class="lock-slide"></div><div class="lock-slide"></div></div>
     <div class="lock-card">
+      <div class="ribbon" aria-hidden="true"></div>
       ${sleighSvg('lock-sleigh')}
       <h1 id="lock-title">Santa Tracker</h1>
       <p class="lock-label">Take-off Map will unlock in:</p>
@@ -28,11 +28,10 @@ export function showLock(parent: HTMLElement, unlockAt: number, onUnlock: () => 
         <span class="launch-cell"><b data-u="m">00</b><small>mins</small></span>
         <span class="launch-cell"><b data-u="s">00</b><small>secs</small></span>
       </div>
-      <p class="lock-note">The elves are still loading the sleigh.</p>
-      <button type="button" class="music-btn lock-music" aria-pressed="false" title="Music">${ICON_MUSIC}<span>Music on</span></button>
+      <p class="lock-note">The elves are still loading the sleigh 🎁</p>
+      <button type="button" class="music-btn lock-music" aria-pressed="false" title="Toggle music">♪ <span>Music off</span></button>
     </div>`;
   parent.appendChild(el);
-  const stopSnow = startSnow(el);
   const stopSlides = startSlideshow(el.querySelectorAll<HTMLElement>('.lock-slide'));
   const stopMusic = setupMusic(el.querySelector<HTMLButtonElement>('.lock-music')!, TRACKS.waiting);
 
@@ -48,7 +47,6 @@ export function showLock(parent: HTMLElement, unlockAt: number, onUnlock: () => 
     removed = true;
     window.clearInterval(timer);
     stopSlides();
-    stopSnow();
     stopMusic(); // the tracker's button takes over the player and switches to the main theme
     el.classList.add('is-leaving');
     window.setTimeout(() => el.remove(), 600);
