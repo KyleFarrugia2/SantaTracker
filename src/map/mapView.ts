@@ -1,6 +1,6 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { isGoodbyePhase, isGoodbyeWaypoint } from '../route/goodbye';
+import { isGoodbyeNoInkLeg, isGoodbyePhase, isGoodbyeWaypoint } from '../route/goodbye';
 import { distanceKm, slerp, unwrapNear } from '../route/geo';
 import { nearestCopy, type SantaState } from '../route/position';
 import type { Schedule, Stop } from '../route/schedule';
@@ -48,15 +48,27 @@ function stopPoint(s: Stop, toward: Stop): LL {
 
 /** Great-circle samples from a to b (excluding a), unwrapped to stay continuous. */
 function legSamples(a: Stop, b: Stop, upTo = 1): LL[] {
-  const n = Math.max(1, Math.ceil(distanceKm(a, b) / SAMPLE_KM));
+  // Same-latitude world-lap arcs: step by longitude so the ring stays on the parallel
+  // instead of bowing as a great-circle chord.
+  const sameLat = Math.abs(a.lat - b.lat) < 0.05 && Math.abs(a.lat) < 80;
+  const lonSpan = Math.abs(b.ulon - a.ulon);
+  const n = sameLat && lonSpan > 20
+    ? Math.max(8, Math.ceil(lonSpan / 3))
+    : Math.max(1, Math.ceil(distanceKm(a, b) / SAMPLE_KM));
   const out: LL[] = [];
   let ref = stopPoint(a, b)[1];
   for (let j = 1; j <= n; j++) {
     const f = j / n;
     if (f > upTo) break;
-    const p = slerp(a, b, f);
-    ref = unwrapNear(p.lon, ref);
-    out.push([clampLat(p.lat), ref]);
+    if (sameLat && lonSpan > 20) {
+      const ulon = a.ulon + (b.ulon - a.ulon) * f;
+      ref = ulon;
+      out.push([clampLat(a.lat), ulon]);
+    } else {
+      const p = slerp(a, b, f);
+      ref = unwrapNear(p.lon, ref);
+      out.push([clampLat(p.lat), ref]);
+    }
   }
   return out;
 }
@@ -111,10 +123,20 @@ export class MapView implements TrackerView {
     createBasemap().addTo(this.map);
 
     // Route geometry — true great circles, latitudes clamped onto the map.
+    // Pole ↔ ring legs never connect in ink (that drew a vertical line to the North Pole).
     this.path.push(start);
     this.ends.push(0);
     for (let k = 1; k < stops.length; k++) {
-      this.path.push(...legSamples(stops[k - 1], stops[k]));
+      const a = stops[k - 1]!;
+      const b = stops[k]!;
+      if (a.id === 'north-pole-rest' && b.area === 'Goodbye lap') {
+        // Start the yellow trail on the ring — not from the pole.
+        this.path.push([clampLat(b.lat), b.ulon]);
+      } else if (isGoodbyeNoInkLeg(a, b)) {
+        // Climb home: no new points (keeps the trail on the parallel).
+      } else {
+        this.path.push(...legSamples(a, b));
+      }
       this.ends.push(this.path.length - 1);
     }
 
@@ -269,13 +291,22 @@ export class MapView implements TrackerView {
 
     // A stop is done once its delivery has finished (practice nights leave no gifts).
     const done = state.lastIndex === null ? 0 : state.phase === 'delivering' ? state.lastIndex - 1 : state.lastIndex;
-    if (done !== this.deliveredUpTo) this.setDelivered(done);
-
     const goodbye = isGoodbyePhase(this.schedule, state.lastIndex);
+    // Goodbye: Christmas is over — clear every gift marker; no new drops.
+    if (goodbye) {
+      if (this.gifts.size) {
+        for (const [, g] of this.gifts) g.marker.remove();
+        this.gifts.clear();
+      }
+      this.deliveredUpTo = -1;
+    } else if (done !== this.deliveredUpTo) {
+      this.setDelivered(done);
+    }
+
     if (state.lastIndex !== this.lastIndexDrawn || goodbye !== this.lastGoodbyeDrawn) {
       const visitedUpTo = done;
       this.stopDots.forEach((dots, i) => {
-        // During the goodbye lap/skywrite, hide every delivery city so it doesn't look like another tour.
+        // During the goodbye lap, hide every delivery city so it doesn't look like another tour.
         const hide = goodbye || i <= visitedUpTo;
         dots.forEach((d) => d.setStyle(hide ? { opacity: 0, fillOpacity: 0 } : { opacity: 0.9, fillOpacity: 1 }));
       });
@@ -308,7 +339,9 @@ export class MapView implements TrackerView {
     const el = (this.santaEl ??= this.santa.getElement()?.querySelector<HTMLElement>('.santa') ?? null);
     if (!el) return;
     const practice = this.schedule.mode === 'practice';
-    const delivering = state.phase === 'delivering' && !practice;
+    const goodbye = isGoodbyePhase(this.schedule, state.lastIndex);
+    // Practice + goodbye never drop presents (Christmas deliveries are already finished).
+    const delivering = state.phase === 'delivering' && !practice && !goodbye;
     const h = state.heading;
     const west = h > 180 && h < 360;
     const tilt = -Math.max(-28, Math.min(28, west ? h - 270 : 90 - h)); // nose up when heading poleward-ish
@@ -375,19 +408,24 @@ export class MapView implements TrackerView {
   /**
    * Santa on the flat map. Same great-circle as the sim; if he's above the Mercator top,
    * sit on the trail's pole tip (not at origin lon −157, which left the trail ahead of him).
+   * During the goodbye drop onto the ring, follow clamped lat so he isn't stuck on the top edge.
    */
   private displayPos(state: SantaState): LL {
     const center = this.map.getCenter().lng;
+    const goodbye = isGoodbyePhase(this.schedule, state.lastIndex);
+    if (goodbye && state.phase === 'flying') {
+      return [clampLat(state.lat), nearestCopy(state.ulon, center)];
+    }
     if (state.lat <= MAP_MAX_LAT) {
       return [state.lat, nearestCopy(state.ulon, center)];
     }
     const stops = this.schedule.stops;
     if (state.phase === 'flying' && state.lastIndex != null && state.nextIndex != null) {
-      const p = slerp(stops[state.lastIndex], stops[state.nextIndex], Math.max(state.legProgress, 0.02));
+      const p = slerp(stops[state.lastIndex]!, stops[state.nextIndex]!, Math.max(state.legProgress, 0.02));
       return [MAP_MAX_LAT, nearestCopy(unwrapNear(p.lon, state.ulon), center)];
     }
-    const a = state.lastIndex === null ? stops[0] : stops[state.lastIndex];
-    const b = state.nextIndex != null ? stops[state.nextIndex] : stops[1];
+    const a = state.lastIndex === null ? stops[0]! : stops[state.lastIndex]!;
+    const b = state.nextIndex != null ? stops[state.nextIndex]! : stops[1]!;
     const tip = isPoleStop(a) ? poleEndpoint(a, b) : stopPoint(a, b);
     return [MAP_MAX_LAT, nearestCopy(tip[1], center)];
   }
@@ -396,32 +434,42 @@ export class MapView implements TrackerView {
     const stops = this.schedule.stops;
     const goodbyeFrom = this.schedule.goodbyeFromIndex;
     const inGoodbye = goodbyeFrom != null && state.lastIndex != null && state.lastIndex >= goodbyeFrom - 1;
-    // Goodbye ink starts at the North Pole rest — never redraw the Christmas city tour behind him.
-    const trailFrom = inGoodbye ? this.ends[goodbyeFrom! - 1] : 0;
+    // Ink starts at the first ring waypoint — never from the North Pole rest.
+    const trailFrom = inGoodbye && goodbyeFrom != null ? this.ends[goodbyeFrom]! : 0;
     let done: LL[] = [];
     let ahead: LL[] = [];
-    if (state.lastIndex !== null) {
-      done = this.path.slice(trailFrom, this.ends[state.lastIndex] + 1);
-      const a = stops[state.lastIndex];
-      const b = state.nextIndex !== null ? stops[state.nextIndex] : null;
-      if (b && state.phase === 'flying') {
-        done.push(...legSamples(a, b, state.legProgress));
-        const ref = done.length ? done[done.length - 1][1] : stopPoint(a, b)[1];
-        const here: LL = [hereLat, nearestCopy(hereLon, ref)];
-        done.push(here);
-        ahead = [here, ...legSamples(a, b).filter((_, j, arr) => (j + 1) / arr.length > state.legProgress)];
-      } else if (b) {
-        ahead = [stopPoint(a, b), ...legSamples(a, b)];
-      }
+
+    if (state.lastIndex === null) {
+      ahead = [stopPoint(stops[0]!, stops[1]!), ...legSamples(stops[0]!, stops[1]!)];
     } else {
-      ahead = [stopPoint(stops[0], stops[1]), ...legSamples(stops[0], stops[1])];
+      const a = stops[state.lastIndex]!;
+      const b = state.nextIndex !== null ? stops[state.nextIndex]! : null;
+      const leavingPole = a.id === 'north-pole-rest';
+      const goingHome = !!b && isGoodbyeNoInkLeg(a, b);
+
+      if (leavingPole) {
+        // Drop onto the ring with no yellow trail from the pole.
+        done = [];
+        ahead = [];
+      } else {
+        done = this.path.slice(trailFrom, this.ends[state.lastIndex]! + 1);
+        if (b && state.phase === 'flying' && !goingHome) {
+          done.push(...legSamples(a, b, state.legProgress));
+          const ref = done.length ? done[done.length - 1]![1] : stopPoint(a, b)[1];
+          const here: LL = [hereLat, nearestCopy(hereLon, ref)];
+          done.push(here);
+          ahead = [here, ...legSamples(a, b).filter((_, j, arr) => (j + 1) / arr.length > state.legProgress)];
+        } else if (b && !goingHome) {
+          ahead = [stopPoint(a, b), ...legSamples(a, b)];
+        }
+      }
     }
+
     COPIES.forEach((k, ci) => {
       const shift = (pts: LL[]) => pts.map(([la, lo]) => [la, lo + k * 360] as LL);
-      const d = shift(done);
-      this.trailGlow[ci].setLatLngs(d);
-      this.trail[ci].setLatLngs(d);
-      this.ahead[ci].setLatLngs(shift(ahead));
+      this.trailGlow[ci]!.setLatLngs(shift(done));
+      this.trail[ci]!.setLatLngs(shift(done));
+      this.ahead[ci]!.setLatLngs(shift(ahead));
     });
   }
 }

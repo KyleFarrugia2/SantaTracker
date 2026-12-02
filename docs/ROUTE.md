@@ -49,12 +49,12 @@ Territories with several stops split their figure the same way. So the served fi
 
 `npm run plan-route -- 2026 2027 2028` writes `src/data/routes/route-<year>.json`. All times in that file are UTC. Settings are in `src/data/route-config.ts`.
 
-- **Times.** Every stop has a 23:10 local target and a window from 22:45 on Dec 24 to 00:00 on Dec 25. Both are worked out from the stop's real IANA zone and that year's December offset.
+- **Times.** Every stop has a 23:10 local target (the planner's starting point) and a window from 22:45 on Dec 24 to 00:00 on Dec 25. Both are worked out from the stop's real IANA zone and that year's December offset.
 - **Order.** Stops are grouped by UTC offset, starting with UTC+14 (Kiritimati). Within a group the order is nearest-neighbour and then improved with 2-opt.
 - **Timing.**
-  - A flight takes the great-circle distance divided by the cruising speed (60,000 km/h). It is rounded to whole seconds.
+  - A flight takes at least the great-circle distance divided by the cruising speed (60,000 km/h, the top speed). Times are whole seconds.
   - A delivery takes `clamp(10 + 6·sqrt(served/1e6), 10, 90)` seconds.
-  - Within a group Santa flies straight on from stop to stop. Between groups he waits for the clock.
+  - **Pacing.** Packing every time zone around 23:10 at full speed made Santa dash through a time zone and then sit still for up to an hour (55% of the night parked). So after planning, arrivals are spread through each stop's window in proportion to the distance flown and the delivering done, and every flight starts the moment the previous delivery ends. Santa never waits and never flies faster than cruising speed; flights are slower where there is time to spare. The cost: fewer stops land exactly at 23:10 (about a third within ±10 min, over 80% within ±30 min), but all are inside the window.
 - **Dropping stops.** If a group cannot fit its window, optional regional stops are dropped, starting with the one that saves the most time. Each dropped stop is then retried. Any remaining misses are reported with their local times and reasons. With the current settings nothing is dropped and nothing misses, and a test keeps it that way.
 
 `npm test` checks:

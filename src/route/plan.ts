@@ -15,11 +15,11 @@ import { formatOffset, localParts, offsetMinutes, zonedToUtc } from './time';
  *  3. Inside a group the order is nearest-neighbour from where Santa is, improved by 2-opt,
  *     so nearby stops are grouped and backtracking is reduced.
  *  4. Flights take great-circle distance / cruising speed. Deliveries take longer for
- *     bigger populations. Within a group Santa flies stop to stop without waiting; the
- *     group's first arrival is chosen so as many stops as possible land within 10 minutes
- *     of 23:10 (and all inside the window). Between groups he waits for the clock.
+ *     bigger populations. Each group is first packed around 23:10 at full cruising speed.
  *  5. If a group cannot fit its window, optional regional stops are dropped (the one
  *     whose removal saves the most time first). Anything still outside is reported.
+ *  6. Pacing (see pace()): arrivals are then spread through the windows so Santa flies
+ *     continuously at a steady pace, never faster than cruising speed and never parked.
  */
 
 export interface RouteEvent {
@@ -286,7 +286,54 @@ export function planRoute(year: number, cfg: RouteConfig = ROUTE_CONFIG, catalog
     if (!r.newDrops.size && missesOf(r) <= misses) dropped.delete(id);
   }
   result = evaluate(dropped); // recompute served / delivery times for the final set
+  pace(result);
   return buildFile(year, cfg, result, all, dropped);
+}
+
+/**
+ * Smooth the timing so Santa is always on the move instead of dashing through a time
+ * zone at full speed and then parking until the next one opens.
+ *
+ * Arrival times are re-chosen inside each stop's window so that time advances in
+ * proportion to the work done (distance flown plus delivering): a "taut string"
+ * through the windows, found by repeated constrained averaging. Each flight then
+ * starts the moment the previous delivery ends. The cruising speed becomes the top
+ * speed: no flight is ever faster, and none waits. The first arrival (Kiritimati at
+ * 23:10) and the last are kept, so the night starts and ends as planned.
+ */
+function pace(r: ReturnType<typeof runOnce>): void {
+  const n = r.seq.length;
+  if (n < 3) return;
+  const minFly = r.times.map((x) => x.flight);
+  const del = r.seq.map((s) => s.deliveryMs);
+  // Work done up to each arrival, as a position along the night (ms at cruise speed, +1 s per leg
+  // so that zero-length hops still take a moment).
+  const x: number[] = [0];
+  for (let i = 1; i < n; i++) x.push(x[i - 1] + del[i - 1] + minFly[i] + 1000);
+  const t = r.times.map((v) => v.arrival);
+  const lo = (i: number) => Math.max(r.seq[i].winStart, t[i - 1] + del[i - 1] + minFly[i]);
+  const hi = (i: number) => Math.min(r.seq[i].winEnd, t[i + 1] - del[i] - minFly[i + 1]);
+  for (let sweep = 0; sweep < 20000; sweep++) {
+    let moved = 0;
+    for (let i = 1; i < n - 1; i++) {
+      const want = t[i - 1] + ((t[i + 1] - t[i - 1]) * (x[i] - x[i - 1])) / (x[i + 1] - x[i - 1]);
+      const a = lo(i);
+      const b = hi(i);
+      const v = a > b ? t[i] : Math.min(b, Math.max(a, want));
+      moved = Math.max(moved, Math.abs(v - t[i]));
+      t[i] = v;
+    }
+    if (moved < 1) break;
+  }
+  // Whole seconds, never faster than cruising speed, and inside the window where possible.
+  for (let i = 1; i < n; i++) {
+    const earliest = t[i - 1] + del[i - 1] + minFly[i];
+    t[i] = Math.max(Math.round(t[i] / 1000) * 1000, earliest);
+  }
+  for (let i = 0; i < n; i++) {
+    r.times[i].arrival = t[i];
+    if (i > 0) r.times[i].flight = t[i] - (t[i - 1] + del[i - 1]);
+  }
 }
 
 function runOnce(stops: Working[], cfg: RouteConfig) {

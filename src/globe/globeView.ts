@@ -4,7 +4,7 @@ import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { BASEMAP_COLORS } from '../map/basemap';
 import { loadWorld, wrapShifts, type World } from '../map/world';
-import { isGoodbyePhase, isGoodbyeWaypoint } from '../route/goodbye';
+import { isGoodbyeNoInkLeg, isGoodbyePhase, isGoodbyeWaypoint } from '../route/goodbye';
 import { distanceKm, slerp } from '../route/geo';
 import type { SantaState } from '../route/position';
 import type { Schedule } from '../route/schedule';
@@ -159,14 +159,34 @@ export class GlobeView implements TrackerView {
     this.legStart.push(0);
     this.legN.push(0);
     for (let k = 1; k < stops.length; k++) {
-      const a = stops[k - 1];
-      const b = stops[k];
-      const n = Math.max(1, Math.ceil(distanceKm(a, b) / SAMPLE_KM));
+      const a = stops[k - 1]!;
+      const b = stops[k]!;
       this.legStart.push(this.pathPts.length - 1);
+      if (a.id === 'north-pole-rest' && b.area === 'Goodbye lap') {
+        // Trail begins on the ring (no pole→ring segment).
+        this.legN.push(1);
+        this.pathPts.push(toXYZ(b.lat, b.ulon, TRAIL_R));
+        continue;
+      }
+      if (isGoodbyeNoInkLeg(a, b)) {
+        // Home climb: zero ink so the trail never shoots up to the pole.
+        this.legN.push(0);
+        continue;
+      }
+      const parallel = Math.abs(a.lat - b.lat) < 0.05 && Math.abs(a.lat) < 80 && Math.abs(b.ulon - a.ulon) > 20;
+      const n = parallel
+        ? Math.max(8, Math.ceil(Math.abs(b.ulon - a.ulon) / 3))
+        : Math.max(1, Math.ceil(distanceKm(a, b) / SAMPLE_KM));
       this.legN.push(n);
       for (let j = 1; j <= n; j++) {
-        const p = slerp(a, b, j / n);
-        this.pathPts.push(toXYZ(p.lat, p.lon, TRAIL_R));
+        const f = j / n;
+        if (parallel) {
+          const ulon = a.ulon + (b.ulon - a.ulon) * f;
+          this.pathPts.push(toXYZ(a.lat, ulon, TRAIL_R));
+        } else {
+          const p = slerp(a, b, f);
+          this.pathPts.push(toXYZ(p.lat, p.lon, TRAIL_R));
+        }
       }
     }
     const flat = this.pathPts.flatMap((v) => [v.x, v.y, v.z]);
@@ -184,9 +204,9 @@ export class GlobeView implements TrackerView {
     this.trailTip = [mkLine(PALETTE.lantern, 7, 0.22, [0, 0, 0, 0, 0, 0]), mkLine(PALETTE.lanternSoft, 2.2, 1, [0, 0, 0, 0, 0, 0])];
     for (const t of this.trail) t.geometry.instanceCount = 0;
 
-    const restIdx = schedule.goodbyeFromIndex != null ? schedule.goodbyeFromIndex - 1 : -1;
-    this.goodbyePathBase =
-      restIdx > 0 ? this.legStart[restIdx]! + this.legN[restIdx]! : restIdx === 0 ? 0 : -1;
+    // Ink from the first ring waypoint only — never the pole→ring drop.
+    const ringIdx = schedule.goodbyeFromIndex ?? -1;
+    this.goodbyePathBase = ringIdx > 0 ? this.legStart[ringIdx]! : ringIdx === 0 ? 0 : -1;
     if (this.goodbyePathBase >= 0) {
       const goodbyeFlat = this.pathPts.slice(this.goodbyePathBase).flatMap((v) => [v.x, v.y, v.z]);
       this.goodbyeTrail =
@@ -530,9 +550,14 @@ export class GlobeView implements TrackerView {
 
     const tipFrom = this.pathPts[segments] ?? this.pathPts[this.pathPts.length - 1]!;
     toXYZ(state.lat, state.ulon, TRAIL_R, this.santaPos);
+    const aStop = state.lastIndex != null ? stops[state.lastIndex]! : null;
+    const bStop = state.nextIndex != null ? stops[state.nextIndex]! : null;
+    const hideTip = !!(aStop && bStop && isGoodbyeNoInkLeg(aStop, bStop));
     for (const t of this.trailTip) {
-      t.visible = flying;
-      if (flying) (t.geometry as LineGeometry).setPositions([tipFrom.x, tipFrom.y, tipFrom.z, this.santaPos.x, this.santaPos.y, this.santaPos.z]);
+      t.visible = flying && !hideTip;
+      if (flying && !hideTip) {
+        (t.geometry as LineGeometry).setPositions([tipFrom.x, tipFrom.y, tipFrom.z, this.santaPos.x, this.santaPos.y, this.santaPos.z]);
+      }
     }
 
     // Dashed line ahead: the rest of the current (or next) leg.
@@ -582,7 +607,8 @@ export class GlobeView implements TrackerView {
     fwd.sub(up.clone().multiplyScalar(fwd.dot(up))).normalize();
     if (!Number.isFinite(fwd.x) || fwd.lengthSq() < 0.5) fwd.copy(this.fwdSmooth);
 
-    const delivering = this.schedule.mode !== 'practice' && state.phase === 'delivering';
+    const goodbye = isGoodbyePhase(this.schedule, state.lastIndex);
+    const delivering = this.schedule.mode !== 'practice' && !goodbye && state.phase === 'delivering';
     const alt =
       state.phase === 'flying' ? state.altitude : delivering ? 0.3 : state.phase === 'waiting' || state.phase === 'delivering' ? 0.12 : 0;
     const r = GROUND + 0.009 + alt * 0.035;
@@ -618,7 +644,9 @@ export class GlobeView implements TrackerView {
 
   /** Presents fall from the sleigh and a ring of light spreads on the ground, all as a function of sim time. */
   private updateDelivery(state: SantaState, rm: boolean): void {
-    const delivering = this.schedule.mode !== 'practice' && state.phase === 'delivering' && state.lastIndex !== null;
+    const goodbye = isGoodbyePhase(this.schedule, state.lastIndex);
+    const delivering =
+      this.schedule.mode !== 'practice' && !goodbye && state.phase === 'delivering' && state.lastIndex !== null;
     this.ring.visible = delivering;
     this.drops.forEach((d) => (d.visible = delivering));
     if (!delivering) return;

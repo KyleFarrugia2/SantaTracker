@@ -2,7 +2,7 @@ import './styles.css';
 import { SimClock } from './clock';
 import { ADMIN_LOGIN, resolveTripYear, seasonFor, type Season } from './config';
 import { MapView } from './map/mapView';
-import { GOODBYE, withGoodbyeRun } from './route/goodbye';
+import { deliveryEndOf, GOODBYE, withGoodbyeRun } from './route/goodbye';
 import { santaStateAt, type SantaState } from './route/position';
 import {
   buildPracticeSchedule,
@@ -31,6 +31,8 @@ const VISITOR_VIEW_KEY = 'santa-tracker:visitor-view';
 interface Tracker {
   enableDevTools(): Promise<void>;
   enableVisitorChrome(): void;
+  /** Jump preview to the Dec 26 goodbye lap (no page reload). */
+  seekGoodbye(play?: boolean): void;
 }
 let tracker: Promise<Tracker> | null = null;
 let removeLock: (() => void) | null = null;
@@ -98,14 +100,15 @@ function leaveVisitorView(): void {
 function buildSeasonRuns(year: number, christmas: Schedule): SeasonRun[] {
   const runs = practiceSeasonRuns(year);
   const unlockAt = zonedToUtc(year, 12, 23, 23, 59, 'Europe/Paris');
+  const deliveryEnd = deliveryEndOf(christmas);
   runs.push({
     id: 'christmas',
     kind: 'christmas',
     label: 'Christmas Eve · full delivery run',
-    detail: `Your full route · map ${formatUtc(unlockAt)} UTC · lift-off ${formatUtc(christmas.start)} UTC`,
+    detail: `Lift-off ${formatUtc(christmas.start)} UTC · home ${formatUtc(deliveryEnd)} UTC (by Dec 25 noon CET)`,
     unlockAt,
     launchAt: christmas.start,
-    endAt: christmas.goodbyeFromIndex != null ? christmas.stops[christmas.goodbyeFromIndex - 1]!.utc : christmas.end,
+    endAt: deliveryEnd,
   });
   if (christmas.goodbyeFromIndex != null) {
     const launchAt = zonedToUtc(year, 12, GOODBYE.day, GOODBYE.hour, GOODBYE.minute, GOODBYE.timeZone);
@@ -113,7 +116,7 @@ function buildSeasonRuns(year: number, christmas: Schedule): SeasonRun[] {
       id: 'goodbye',
       kind: 'goodbye',
       label: 'Dec 26 · goodbye world run',
-      detail: `Lift-off ${formatUtc(launchAt)} UTC · home ${formatUtc(christmas.end)} UTC`,
+      detail: `All day Dec 26 · lift-off ${formatUtc(launchAt)} UTC · home ${formatUtc(christmas.end)} UTC`,
       unlockAt: launchAt,
       launchAt,
       endAt: christmas.end,
@@ -170,6 +173,28 @@ async function startTracker(opts: { visitor?: boolean } = {}): Promise<Tracker> 
   // Visitor unlock preview may run a synthetic “now” from the unlock instant.
   const clock = new SimClock(schedule.start, schedule.end, loaded.clockNow);
   const stateNow = (): SantaState => santaStateAt(schedule, clock.time());
+
+  const deliveryEnd = deliveryEndOf(schedule);
+
+  /** Christmas Eve deliveries only — timeline stops when he's home (Dec 25), not Dec 26. */
+  const seekChristmas = (play = false): void => {
+    clock.setRange(schedule.start, deliveryEnd);
+    clock.replayFrom = schedule.start;
+    clock.seek(schedule.start);
+    clock.setPlaying(play);
+  };
+
+  /** Jump to Dec 26 pole lift-off for the world lap (never the Christmas delivery segment). */
+  const seekGoodbye = (play = true): void => {
+    if (schedule.goodbyeFromIndex == null) return;
+    const leavePole = schedule.stops[schedule.goodbyeFromIndex]!;
+    clock.setRange(leavePole.takeoff, schedule.end);
+    clock.replayFrom = leavePole.takeoff;
+    clock.seek(leavePole.takeoff + 1_500);
+    // Real-time by default — the lap fills all of Dec 26; use the speed buttons to scrub.
+    clock.setSpeed(1);
+    clock.setPlaying(play);
+  };
 
   const mapEl = document.getElementById('map')!;
   const globeEl = document.createElement('div');
@@ -300,9 +325,12 @@ async function startTracker(opts: { visitor?: boolean } = {}): Promise<Tracker> 
   /** Developer tools: only loaded after an admin logs in. */
   const enableDevTools = async (): Promise<void> => {
     if (devPanel) return;
-    const bootSeek = new URLSearchParams(location.search).get('seek');
+    const urlSeek = new URLSearchParams(location.search).get('seek');
+    const urlRun = new URLSearchParams(location.search).get('run');
     // Don't clobber an explicit season-run seek (lift / goodbye) by jumping to schedule.start.
-    if (!bootSeek && !clock.isWithinLiveWindow()) clock.seek(schedule.start);
+    if (urlSeek !== 'lift' && urlSeek !== 'goodbye' && urlRun !== 'goodbye' && !clock.isWithinLiveWindow()) {
+      clock.seek(schedule.start);
+    }
     const year = resolveTripYear();
     const christmas = schedule.mode === 'christmas' ? schedule : await loadChristmasSchedule(year);
     const seasonRuns = buildSeasonRuns(year, christmas);
@@ -325,6 +353,29 @@ async function startTracker(opts: { visitor?: boolean } = {}): Promise<Tracker> 
         location.href = url.toString();
       },
       onOpenSeasonRun: (run) => {
+        // Already on the Christmas+goodbye schedule: jump in place (no reload → no delivery flash).
+        if (run.kind === 'goodbye' && schedule.mode === 'christmas' && schedule.goodbyeFromIndex != null) {
+          const url = new URL(location.href);
+          url.searchParams.delete('practiceRoute');
+          url.searchParams.delete('practiceDay');
+          url.searchParams.set('run', 'goodbye');
+          url.searchParams.set('seek', 'goodbye');
+          history.replaceState(null, '', url.toString());
+          seekGoodbye(true);
+          view.recenter(stateNow());
+          return;
+        }
+        if (run.kind === 'christmas' && schedule.mode === 'christmas') {
+          const url = new URL(location.href);
+          url.searchParams.delete('practiceRoute');
+          url.searchParams.delete('practiceDay');
+          url.searchParams.set('run', 'christmas');
+          url.searchParams.set('seek', 'lift');
+          history.replaceState(null, '', url.toString());
+          seekChristmas(false);
+          view.recenter(stateNow());
+          return;
+        }
         const url = new URL(location.href);
         url.searchParams.delete('practiceRoute');
         url.searchParams.delete('practiceDay');
@@ -350,6 +401,9 @@ async function startTracker(opts: { visitor?: boolean } = {}): Promise<Tracker> 
     Object.assign(window, {
       __santa: { schedule, clock, state: stateNow, setView, view: () => view.kind, following: () => view.isFollowing(), debug: () => view.debug(), insets: () => insets },
     });
+    // Re-assert after async panel mount (frames may have run; play must not restart at Dec 24 lift-off).
+    if (urlSeek === 'goodbye' || urlRun === 'goodbye') seekGoodbye(true);
+    else if (urlSeek === 'lift' || urlRun === 'christmas') seekChristmas(false);
   };
 
   /** Map unlocked as a normal visitor sees it (no admin UI). Exit returns to Elf HQ tools. */
@@ -370,37 +424,50 @@ async function startTracker(opts: { visitor?: boolean } = {}): Promise<Tracker> 
     updateInsets();
   };
 
-  const frame = (ts: number) => {
-    clock.tick(ts);
-    const state = stateNow();
-    view.update(state);
-    overlay.update(state, clock.mode);
-    devPanel?.update(state);
-    requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
-
   const params = new URLSearchParams(location.search);
-  const wanted = params.get('view') ?? localStorage.getItem(VIEW_PREF);
-  if (wanted === '3d') void setView('3d');
+  const bootSeek = params.get('seek');
+  const bootRun = params.get('run');
 
+  // Apply season-run seeks BEFORE the frame loop so the first paint isn't Christmas lift-off.
   if (!visitor) {
-    const seek = params.get('seek');
-    if (seek === 'lift') {
-      clock.seek(schedule.start);
-      clock.setPlaying(false);
-    } else if (seek === 'goodbye' && schedule.goodbyeFromIndex != null) {
-      // Start a few seconds into the farewell so Santa is clearly airborne on the world lap.
-      const lift = schedule.stops[schedule.goodbyeFromIndex]!.takeoff;
-      clock.seek(lift + 5_000);
-      clock.setPlaying(false);
-    } else if (params.get('run') === 'practice' || params.get('practiceDay') || params.get('practiceRoute')) {
-      // Admin opened a practice night — start at that night's lift-off, not "live" wall clock.
+    if (bootSeek === 'lift' || bootRun === 'christmas') {
+      seekChristmas(false);
+    } else if (bootSeek === 'goodbye' || bootRun === 'goodbye') {
+      seekGoodbye(true);
+    } else if (bootRun === 'practice' || params.get('practiceDay') || params.get('practiceRoute')) {
       if (!clock.isWithinLiveWindow()) clock.seek(schedule.start);
+    } else if (schedule.mode === 'christmas' && schedule.goodbyeFromIndex != null) {
+      // Default Christmas schedule: preview window is deliveries only (through Dec 25 home).
+      clock.setRange(schedule.start, deliveryEnd);
+      clock.replayFrom = schedule.start;
     }
   }
 
-  return { enableDevTools, enableVisitorChrome };
+  const paint = (): void => {
+    try {
+      clock.tick();
+      const state = stateNow();
+      view.update(state);
+      overlay.update(state, clock.mode);
+      devPanel?.update(state);
+    } catch (err) {
+      console.error('Santa Tracker frame error', err);
+    }
+  };
+  const frame = () => {
+    paint();
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  // Backup: keep preview playback + paints moving if rAF is throttled/stalled.
+  window.setInterval(() => {
+    if (clock.mode === 'preview' && clock.playing) paint();
+  }, 100);
+
+  const wanted = params.get('view') ?? localStorage.getItem(VIEW_PREF);
+  if (wanted === '3d') void setView('3d');
+
+  return { enableDevTools, enableVisitorChrome, seekGoodbye };
 }
 
 function start(opts: { visitor?: boolean } = {}): Promise<Tracker> {

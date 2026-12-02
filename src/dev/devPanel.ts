@@ -83,8 +83,8 @@ export class DevPanel {
           </div>
           <button type="button" class="dev-btn dev-live">Go Live</button>
         </div>
-        <input class="dev-slider" type="range" min="${s.start}" max="${s.end}" step="1000" value="${s.start}" aria-label="Trip timeline" />
-        <div class="dev-range"><span>${formatUtc(s.start)} UTC</span><span>${formatDuration(s.end - s.start)}</span><span>${formatUtc(s.end)} UTC</span></div>
+        <input class="dev-slider" type="range" min="${clock.min}" max="${clock.max}" step="1000" value="${clock.time()}" aria-label="Trip timeline" />
+        <div class="dev-range"><span class="dev-range-start">${formatUtc(clock.min)} UTC</span><span class="dev-range-len">${formatDuration(clock.max - clock.min)}</span><span class="dev-range-end">${formatUtc(clock.max)} UTC</span></div>
         <dl class="dev-readout">
           <div><dt>Simulated</dt><dd class="dev-simtime"></dd></div>
           <div><dt>Leg</dt><dd class="dev-leg"></dd></div>
@@ -159,19 +159,11 @@ export class DevPanel {
 
     const frag = document.createDocumentFragment();
     let shownLap = false;
-    let shownWrite = false;
     for (const st of s.stops) {
-      // Collapse silent goodbye micro-waypoints into one lap row + one skywrite row.
+      // Collapse goodbye ring waypoints into one timeline row.
       if (isGoodbyeWaypoint(st)) {
-        if (st.area === 'Goodbye lap') {
-          if (shownLap) continue;
-          shownLap = true;
-        } else if (st.area === 'Merry Christmas') {
-          if (shownWrite) continue;
-          shownWrite = true;
-        } else {
-          continue;
-        }
+        if (shownLap) continue;
+        shownLap = true;
       }
       const li = document.createElement('li');
       const edge = st.role === 'origin' || st.role === 'home';
@@ -180,9 +172,7 @@ export class DevPanel {
       li.tabIndex = 0;
       li.dataset.index = String(st.index);
       const tag = goodbyeRow
-        ? st.area === 'Merry Christmas'
-          ? 'skywrite'
-          : 'world lap'
+        ? 'world lap'
         : st.role === 'origin'
           ? 'launch'
           : st.role === 'home'
@@ -193,11 +183,7 @@ export class DevPanel {
                 ? 'territory'
                 : '';
       const near = !edge && !goodbyeRow && Math.abs(st.minutesFromTarget) <= r.nearTargetMinutes;
-      const city = goodbyeRow
-        ? st.area === 'Merry Christmas'
-          ? 'Merry Christmas (trail only)'
-          : 'Once around the world (no stops)'
-        : st.city;
+      const city = goodbyeRow ? 'Once around the world (no stops)' : st.city;
       li.innerHTML = `
         <span class="c-num">${st.index}</span>
         <span class="c-stop"><span class="c-city">${escapeHtml(city)}</span><span class="c-country">${escapeHtml(goodbyeRow ? '' : st.country)}${tag ? ` <em>${tag}</em>` : ''}</span></span>
@@ -264,7 +250,18 @@ export class DevPanel {
 
   update(state: SantaState): void {
     const c = this.clock;
-    if (!this.dragging) this.slider.value = String(Math.min(this.schedule.end, Math.max(this.schedule.start, state.time)));
+    // Keep the scrubber on the active season-run window (deliveries through Dec 25, or Dec 26 goodbye).
+    if (this.slider.min !== String(c.min) || this.slider.max !== String(c.max)) {
+      this.slider.min = String(c.min);
+      this.slider.max = String(c.max);
+      const startEl = this.root.querySelector('.dev-range-start');
+      const lenEl = this.root.querySelector('.dev-range-len');
+      const endEl = this.root.querySelector('.dev-range-end');
+      if (startEl) startEl.textContent = `${formatUtc(c.min)} UTC`;
+      if (lenEl) lenEl.textContent = formatDuration(c.max - c.min);
+      if (endEl) endEl.textContent = `${formatUtc(c.max)} UTC`;
+    }
+    if (!this.dragging) this.slider.value = String(Math.min(c.max, Math.max(c.min, state.time)));
     this.playBtn.textContent = c.playing ? '❚❚' : '▶';
     this.playBtn.setAttribute('aria-label', c.playing ? 'Pause' : 'Play');
     this.speedBtns.forEach((b) => b.classList.toggle('is-active', Number(b.dataset.speed) === c.speed));

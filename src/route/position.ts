@@ -97,25 +97,45 @@ export function santaStateAt(schedule: Schedule, t: number): SantaState {
     const a = s[k - 1];
     const elapsed = t - b.takeoff;
     const f = b.flightMs ? elapsed / b.flightMs : 1;
+    // Goodbye ring is one continuous cruise — no landing dips that look like deliveries.
+    const goodbyeLap =
+      (a.area === 'Goodbye lap' && b.area === 'Goodbye lap') ||
+      a.id === 'north-pole-rest' ||
+      (a.area === 'Goodbye lap' && b.role === 'home');
     const st = stageMs(b.flightMs);
-    const stage: FlightStage = elapsed < st ? 'departure' : b.utc - t < st ? 'arrival' : 'cruise';
+    const stage: FlightStage = goodbyeLap
+      ? 'cruise'
+      : elapsed < st
+        ? 'departure'
+        : b.utc - t < st
+          ? 'arrival'
+          : 'cruise';
     const altitude = stage === 'departure' ? smooth(elapsed / st) : stage === 'arrival' ? smooth((b.utc - t) / st) : 1;
-    const p = slerp(a, b, f);
-    const ahead = slerp(a, b, Math.min(1, f + 0.01));
-    const heading = f < 0.99 ? bearing(p, ahead) : bearing(slerp(a, b, 0.98), b);
+    // World-lap arcs stay on the parallel so “around the world” is one clean ring.
+    const parallel = Math.abs(a.lat - b.lat) < 0.05 && Math.abs(a.lat) < 80 && Math.abs(b.ulon - a.ulon) > 20;
+    const ulon = a.ulon + (b.ulon - a.ulon) * f;
+    const lat = parallel ? a.lat : slerp(a, b, f).lat;
+    const aheadUlon = a.ulon + (b.ulon - a.ulon) * Math.min(1, f + 0.01);
+    const aheadLat = parallel ? a.lat : slerp(a, b, Math.min(1, f + 0.01)).lat;
+    const heading = f < 0.99
+      ? bearing({ lat, lon: ulon }, { lat: aheadLat, lon: aheadUlon })
+      : bearing({ lat, lon: ulon }, b);
     return {
       ...base,
       phase: 'flying',
       stage,
-      lat: p.lat,
-      ulon: unwrapNear(p.lon, a.ulon + (b.ulon - a.ulon) * f),
+      lat,
+      ulon: parallel ? ulon : unwrapNear(slerp(a, b, f).lon, ulon),
       heading,
       altitude,
       lastIndex: k - 1,
       nextIndex: k,
       legProgress: f,
       nextArrival: b.utc,
-      presentsDelivered: a.presentsBefore + a.served,
+      // Christmas presents are done before the goodbye run — never count lap waypoints as drops.
+      presentsDelivered: schedule.goodbyeFromIndex != null && k >= schedule.goodbyeFromIndex
+        ? schedule.totalPresents
+        : a.presentsBefore + a.served,
     };
   }
 
@@ -136,7 +156,32 @@ export function santaStateAt(schedule: Schedule, t: number): SantaState {
       presentsDelivered: schedule.totalPresents,
     };
   }
-  const delivering = t < b.depart;
+  // Zero-delivery hop (goodbye ring): never enter a delivering phase — fly on immediately.
+  const instantHop = b.deliveryMs === 0 && next.takeoff <= Math.max(b.depart, b.utc);
+  if (instantHop && t >= b.utc && t >= next.takeoff && t < next.utc) {
+    const elapsed = t - next.takeoff;
+    const f = next.flightMs ? elapsed / next.flightMs : 1;
+    const parallel = Math.abs(b.lat - next.lat) < 0.05 && Math.abs(b.lat) < 80 && Math.abs(next.ulon - b.ulon) > 20;
+    const ulon = b.ulon + (next.ulon - b.ulon) * f;
+    const lat = parallel ? b.lat : slerp(b, next, f).lat;
+    const aheadUlon = b.ulon + (next.ulon - b.ulon) * Math.min(1, f + 0.01);
+    const aheadLat = parallel ? b.lat : slerp(b, next, Math.min(1, f + 0.01)).lat;
+    return {
+      ...base,
+      phase: 'flying',
+      stage: 'cruise',
+      lat,
+      ulon: parallel ? ulon : unwrapNear(slerp(b, next, f).lon, ulon),
+      heading: bearing({ lat, lon: ulon }, { lat: aheadLat, lon: aheadUlon }),
+      altitude: 1,
+      lastIndex: k,
+      nextIndex: k + 1,
+      legProgress: f,
+      nextArrival: next.utc,
+      presentsDelivered: schedule.totalPresents,
+    };
+  }
+  const delivering = b.deliveryMs > 0 && t < b.depart;
   const dp = delivering ? (t - b.utc) / Math.max(1, b.deliveryMs) : 1;
   return {
     ...base,
@@ -150,7 +195,10 @@ export function santaStateAt(schedule: Schedule, t: number): SantaState {
     deliveryProgress: dp,
     departsAt: next.takeoff,
     nextArrival: next.utc,
-    presentsDelivered: b.presentsBefore + Math.floor(b.served * dp),
+    presentsDelivered:
+      schedule.goodbyeFromIndex != null && k >= schedule.goodbyeFromIndex - 1
+        ? schedule.totalPresents
+        : b.presentsBefore + Math.floor(b.served * dp),
   };
 }
 

@@ -242,11 +242,17 @@ function toSchedule(
   let ready = window.opensAt;
   let prevUlon = waypoints[0].lon;
 
+  // Pace the night: spread any spare time over every flight (slower cruising) instead of
+  // parking at the last stop, so Santa is always on the move and lands exactly at the end.
+  const kms = waypoints.map((w, i) => (i === 0 ? 0 : distanceKm(waypoints[i - 1]!, w)));
+  const checks = waypoints.filter((w) => w.role !== 'origin' && w.role !== 'home').length * checkMs;
+  const flyMs = kms.reduce((sum, km) => sum + (km / cruise) * 3_600_000, 0);
+  const stretch = flyMs > 0 ? Math.max(1, (window.closesAt - window.opensAt - checks) / flyMs) : 1;
+
   for (let i = 0; i < waypoints.length; i++) {
     const w = waypoints[i];
-    const prev = waypoints[i - 1];
-    const flightKm = i === 0 ? 0 : distanceKm(prev, w);
-    const flightMs = i === 0 ? 0 : Math.round((flightKm / cruise) * 3600) * 1000;
+    const flightKm = kms[i]!;
+    const flightMs = i === 0 ? 0 : Math.round(((flightKm / cruise) * 3600 * stretch)) * 1000;
     const takeoff = i === 0 ? window.opensAt : ready;
     const utc = i === 0 ? window.opensAt : takeoff + flightMs;
     const deliveryMs = w.role === 'origin' || w.role === 'home' ? 0 : checkMs;
@@ -283,15 +289,13 @@ function toSchedule(
     ready = depart;
   }
 
+  // Whole-second rounding can leave a few seconds: absorb them in the flight home.
   const home = stops[stops.length - 1];
-  if (stops.length >= 2 && home.utc < window.closesAt) {
-    const prev = stops[stops.length - 2];
-    const idealTakeoff = window.closesAt - home.flightMs;
-    if (idealTakeoff > prev.depart) {
-      home.takeoff = idealTakeoff;
-      home.utc = window.closesAt;
-      home.depart = window.closesAt;
-    }
+  if (stops.length >= 2 && home.utc !== window.closesAt && home.flightMs + (window.closesAt - home.utc) > 0) {
+    home.flightMs += window.closesAt - home.utc;
+    home.flightSeconds = Math.round(home.flightMs / 1000);
+    home.utc = window.closesAt;
+    home.depart = window.closesAt;
   }
 
   return {

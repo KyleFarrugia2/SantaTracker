@@ -5,8 +5,8 @@ import { CATALOG } from '../src/data/catalog';
 import { COUNTRIES } from '../src/data/countries';
 import { LOCAL, NATIONAL, TERRITORIES, WORLD_TOTAL } from '../src/data/population';
 import { ROUTE_CONFIG } from '../src/data/route-config';
-import { distanceKm } from '../src/route/geo';
-import { withGoodbyeRun, GOODBYE } from '../src/route/goodbye';
+import { bearing, distanceKm } from '../src/route/geo';
+import { withGoodbyeRun, GOODBYE, deliveryEndOf } from '../src/route/goodbye';
 import { planRoute } from '../src/route/plan';
 import { nearestCopy, santaStateAt } from '../src/route/position';
 import { buildPracticeSchedule, PRACTICE, PRACTICE_ROUTES, practiceWindows } from '../src/route/practice';
@@ -72,6 +72,13 @@ describe('coverage', () => {
     expect(drops.length + s.dropped.length).toBe(CATALOG.length);
   });
 
+  it('keeps moving: no parking between stops, so Santa never dashes then waits', () => {
+    // Every flight (except the launch from the North Pole) starts as the previous delivery ends.
+    for (let k = 2; k < s.stops.length; k++) expect(s.stops[k].takeoff).toBe(s.stops[k - 1].depart);
+    const flights = drops.slice(1).map((x) => x.flightMs).sort((a, b) => a - b);
+    expect(flights[Math.floor(flights.length / 2)]).toBeGreaterThanOrEqual(45_000); // median flight
+  });
+
   it('visits everywhere: no stop is dropped and nothing misses its window', () => {
     expect(s.dropped).toEqual([]);
     expect(file.report.misses).toEqual([]);
@@ -93,18 +100,19 @@ describe('timing', () => {
     expect(s.report.inWindow).toBe(drops.length);
   });
 
-  it('most stops land within 10 minutes of 23:10 local', () => {
+  it('arrivals are spread through the window around 23:10 (paced, not bunched)', () => {
     const near = drops.filter((x) => Math.abs(x.minutesFromTarget) <= 10).length;
     expect(near).toBe(s.report.withinNearTarget);
-    expect(near / drops.length).toBeGreaterThan(0.5);
+    // Pacing trades exact 23:10 arrivals for continuous flight; most still land within 30 min.
+    expect(drops.filter((x) => Math.abs(x.minutesFromTarget) <= 30).length / drops.length).toBeGreaterThan(0.75);
   });
 
-  it('flight time = great-circle distance / cruising speed, in order, never overlapping', () => {
+  it('flights never beat cruising speed, in order, never overlapping', () => {
     for (let k = 1; k < s.stops.length; k++) {
       const a = s.stops[k - 1];
       const b = s.stops[k];
       const km = distanceKm(a, b);
-      expect(Math.abs(b.flightMs - (km / s.cruiseKmh) * 3_600_000)).toBeLessThanOrEqual(500);
+      expect(b.flightMs).toBeGreaterThanOrEqual((km / s.cruiseKmh) * 3_600_000 - 1000);
       expect(b.takeoff).toBeGreaterThanOrEqual(a.depart);
       expect(b.utc - b.takeoff).toBe(b.flightMs);
       expect(b.depart - b.utc).toBe(b.deliveryMs);
@@ -339,31 +347,77 @@ describe('december practice runs', () => {
 });
 
 describe('goodbye run', () => {
-  it('waits at the North Pole, then laps the world and skywrites Merry Christmas', () => {
+  it('waits at the North Pole, then laps the world once and returns home', () => {
     const base = buildSchedule(file);
     const sched = withGoodbyeRun(base);
     expect(sched.goodbyeFromIndex).toBeGreaterThan(0);
+    // Christmas deliveries still finish on Dec 25 (before noon CET) — goodbye is a separate day.
+    const noonCet = zonedToUtc(2026, 12, 25, 12, 0, 'Europe/Paris');
+    expect(deliveryEndOf(sched)).toBe(base.end);
+    expect(deliveryEndOf(sched)).toBeLessThanOrEqual(noonCet);
+    expect(sched.end).toBeGreaterThan(noonCet);
     const rest = sched.stops[sched.goodbyeFromIndex! - 1];
     expect(rest.id).toBe('north-pole-rest');
     expect(rest.lat).toBe(90);
     expect(rest.ulon).toBeGreaterThan(-180);
     expect(rest.ulon).toBeLessThanOrEqual(180);
+    // Goodbye lifts off at the start of Dec 26 (after deliveries / rest at the pole).
     const launch = zonedToUtc(2026, 12, GOODBYE.day, GOODBYE.hour, GOODBYE.minute, GOODBYE.timeZone);
+    const dayEnd = zonedToUtc(2026, 12, GOODBYE.day, GOODBYE.endHour, GOODBYE.endMinute, GOODBYE.timeZone);
+    expect(launch).toBeGreaterThan(rest.utc);
     const waiting = santaStateAt(sched, rest.utc + 60_000);
     expect(waiting.phase).toBe('waiting');
     expect(waiting.departsAt).toBe(launch);
-    const flying = santaStateAt(sched, launch + 10 * 60_000);
-    expect(flying.phase).toBe('flying');
-    expect(flying.lat).toBeLessThan(90);
+    const leave = santaStateAt(sched, launch + 2_000);
+    expect(leave.phase).toBe('flying');
+    expect(leave.lastIndex).toBe(sched.goodbyeFromIndex! - 1);
+    expect(sched.stops[leave.lastIndex!]!.lat).toBe(90);
     const goodbye = sched.stops.slice(sched.goodbyeFromIndex!);
     expect(goodbye.some((s) => s.area === 'Goodbye lap')).toBe(true);
-    expect(goodbye.some((s) => s.area === 'Merry Christmas')).toBe(true);
     expect(goodbye.filter((s) => s.role !== 'home').every((s) => s.deliveryMs === 0)).toBe(true);
     expect(goodbye.filter((s) => s.role !== 'home').every((s) => !s.country)).toBe(true);
-    // Eastward lap must keep unwrapped longitude climbing (not snap west across the date line).
+    // …one continuous eastbound lap lasting essentially all of Dec 26…
     const lap = goodbye.filter((s) => s.area === 'Goodbye lap');
-    expect(lap[lap.length - 1]!.ulon - lap[0]!.ulon).toBeGreaterThan(300);
-    expect(sched.stops[sched.stops.length - 1].role).toBe('home');
+    expect(lap.length).toBeGreaterThan(50);
+    const lapStart = lap[0]!;
+    const lapEnd = lap[lap.length - 1]!;
+    expect(lapEnd.ulon - lapStart.ulon).toBeGreaterThan(355); // once fully round
+    for (let i = 1; i < lap.length; i++) expect(lap[i]!.ulon).toBeGreaterThan(lap[i - 1]!.ulon - 1e-9); // always eastward overall
+    expect(lapEnd.utc - lapStart.utc).toBeGreaterThan(20 * 3600_000);
+    expect(sched.end).toBeGreaterThanOrEqual(dayEnd - 60_000);
+    expect(sched.end - launch).toBeGreaterThan(23 * 3600_000);
+    // …that looks like a real flight: not a line along one parallel, but swinging north and south
+    // over landmarks on every continent…
+    const lats = lap.map((s) => s.lat);
+    expect(Math.max(...lats)).toBeGreaterThan(40);
+    expect(Math.min(...lats)).toBeLessThan(-20);
+    for (const city of ['Over Cairo', 'Over Tokyo', 'Over Sydney', 'Over New York', 'Over Rio de Janeiro']) {
+      expect(lap.some((s) => s.city === city), city).toBe(true);
+    }
+    // …at a steady speed, turning gently (no sharp corners).
+    const speeds = lap.slice(1).map((s) => s.flightKm / (s.flightMs / 3600_000));
+    const meanSpeed = speeds.reduce((a, b) => a + b, 0) / speeds.length;
+    for (const v of speeds) expect(Math.abs(v - meanSpeed) / meanSpeed).toBeLessThan(0.1);
+    let maxTurn = 0;
+    for (let i = 2; i < lap.length; i++) {
+      const h1 = bearing(lap[i - 2]!, lap[i - 1]!);
+      const h2 = bearing(lap[i - 1]!, lap[i]!);
+      maxTurn = Math.max(maxTurn, Math.abs(((h2 - h1 + 540) % 360) - 180));
+    }
+    expect(maxTurn).toBeLessThan(45);
+    const midState = santaStateAt(sched, lapStart.utc + (lapEnd.utc - lapStart.utc) / 2);
+    expect(midState.phase).toBe('flying');
+    expect(midState.presentsDelivered).toBe(sched.totalPresents);
+    // No delivering phase anywhere on the goodbye segment.
+    for (let t = launch; t < sched.end; t += 30 * 60_000) {
+      const st = santaStateAt(sched, t);
+      expect(st.phase).not.toBe('delivering');
+    }
+    // …and back to the North Pole.
+    const home = sched.stops[sched.stops.length - 1]!;
+    expect(home.role).toBe('home');
+    expect(home.lat).toBe(90);
     expect(santaStateAt(sched, sched.end).phase).toBe('complete');
+    expect(santaStateAt(sched, sched.end).lat).toBe(90);
   });
 });

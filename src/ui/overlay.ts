@@ -236,14 +236,12 @@ export class Overlay {
             : `${label} · heading to ${destName}`
       : goodbye
         ? state.phase === 'complete'
-          ? 'Goodbye run complete · Merry Christmas · see you next year'
+          ? 'Goodbye run complete · see you next year'
           : next?.role === 'home'
             ? 'Goodbye run · flying home to the North Pole'
             : cur?.id === 'north-pole-rest'
               ? 'Presents done · resting before the goodbye run'
-              : next?.area === 'Merry Christmas' || cur?.area === 'Merry Christmas'
-                ? 'Goodbye run · writing Merry Christmas with the trail'
-                : 'Goodbye run · once around the world'
+              : 'Goodbye run · North Pole → around the world → home'
         : state.phase === 'prelaunch' || atPoleWaiting
           ? 'The sleigh is being loaded at the North Pole'
           : state.phase === 'complete'
@@ -255,7 +253,7 @@ export class Overlay {
                 : `Stop ${this.stopsAt[Math.max(0, done)]} of ${this.totalStops} · ${visited} of ${countries} countries`;
 
     $.presentsBlock.hidden = practice;
-    $.presentsLabel.textContent = 'Presents delivered';
+    $.presentsLabel.textContent = goodbye ? 'Presents done · Christmas is over' : 'Presents delivered';
 
     // ETA board: at the pole show lift-off / test-run countdown — never "arrives in".
     $.eta.dataset.phase = atPoleWaiting ? 'prelaunch' : state.phase;
@@ -296,18 +294,15 @@ export class Overlay {
         $.etaZone.textContent = 'local time';
       }
     } else if (next && goodbye) {
-      const writing = next.area === 'Merry Christmas';
       const homebound = next.role === 'home';
-      $.etaLabel.textContent = writing ? 'Skywriting' : homebound ? 'Heading home' : 'Goodbye run';
-      $.etaCity.textContent = writing ? 'Merry Christmas' : homebound ? 'North Pole' : 'Around the world';
+      $.etaLabel.textContent = homebound ? 'Heading home' : 'Goodbye run';
+      $.etaCity.textContent = homebound ? 'North Pole' : 'Around the world';
       $.etaCountry.textContent = '';
       $.etaTime.textContent = formatUtc(next.utc).slice(-5);
       $.etaZone.textContent = 'UTC';
-      $.etaSub.textContent = writing
-        ? 'No stops · writing with the trail'
-        : homebound
-          ? 'Landing after the message'
-          : 'No country stops · one full lap';
+      $.etaSub.textContent = homebound
+        ? 'Landing after one lap around the world'
+        : 'All day Dec 26 · one lap · back home';
     } else if (next?.role === 'home') {
       $.etaLabel.textContent = 'Heading home · estimated landing';
       $.etaCity.textContent = next.city;
@@ -347,9 +342,13 @@ export class Overlay {
       $.nowLabel.textContent = 'Santa is at';
       $.nowCity.textContent = stops[0].city;
       $.nowDetail.textContent = `Takes off ${formatUtc(state.departsAt!)} UTC`;
-    } else if (state.phase === 'delivering') {
+    } else if (state.phase === 'delivering' && !goodbye) {
       $.nowLabel.textContent = practice ? 'Sleigh check at' : 'Delivering now';
       $.nowCity.textContent = place(cur);
+    } else if (state.phase === 'waiting' && goodbye) {
+      $.nowLabel.textContent = cur?.id === 'north-pole-rest' ? 'Resting at' : 'Goodbye run';
+      $.nowCity.textContent = cur?.id === 'north-pole-rest' ? 'North Pole' : 'Around the world';
+      $.nowDetail.textContent = 'No stops · no presents — just one lap home';
     } else if (state.phase === 'waiting') {
       $.nowLabel.textContent = practice ? 'Holding · next test stop' : 'Waiting for midnight to move west';
       $.nowCity.textContent = practice && next ? destName : place(cur);
@@ -358,17 +357,9 @@ export class Overlay {
       $.nowCity.textContent = place(lastDrop);
       $.nowDetail.textContent = `Landed home ${formatUtc(cur.utc)} UTC`;
     } else if (state.phase === 'flying' && goodbye) {
-      $.nowLabel.textContent =
-        cur.area === 'Merry Christmas' || next?.area === 'Merry Christmas'
-          ? 'Skywriting'
-          : cur.id === 'north-pole-rest'
-            ? 'Leaving the North Pole'
-            : 'Goodbye run';
-      $.nowCity.textContent =
-        cur.area === 'Merry Christmas' || next?.area === 'Merry Christmas'
-          ? 'Merry Christmas'
-          : 'Around the world';
-      $.nowDetail.textContent = 'No stops · trail only';
+      $.nowLabel.textContent = next?.role === 'home' ? 'Flying home' : cur.id === 'north-pole-rest' ? 'Leaving the North Pole' : 'Goodbye run';
+      $.nowCity.textContent = next?.role === 'home' ? 'North Pole' : 'Around the world';
+      $.nowDetail.textContent = 'One lap · no stops';
     } else if (state.phase === 'flying' && practice && next) {
       $.nowLabel.textContent = 'Flying the test run to';
       $.nowCity.textContent = destName;

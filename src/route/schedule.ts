@@ -36,6 +36,11 @@ export interface Schedule {
   practiceRouteIndex?: number;
   /** Index of the first Dec 26 goodbye waypoint (Christmas schedules only). */
   goodbyeFromIndex?: number;
+  /**
+   * When Christmas deliveries are done and Santa is home (before any Dec 26 goodbye).
+   * Same as `end` when there is no goodbye segment.
+   */
+  deliveryEnd?: number;
   stops: Stop[];
   /** North Pole takeoff and landing back home. */
   start: number;
@@ -123,8 +128,9 @@ export function validateSchedule(stops: Stop[], route: RouteFile): string[] {
       if (s.utc - s.takeoff !== s.flightMs) errors.push(`${label(s)}: arrival does not match takeoff + flight time`);
       const km = distanceKm(p, s);
       const expected = Math.round((km / route.config.cruiseKmh) * 3600) * 1000;
-      if (Math.abs(expected - s.flightMs) > 1000)
-        errors.push(`${label(s)}: flight ${s.flightMs / 1000}s does not match ${km.toFixed(0)} km at ${route.config.cruiseKmh} km/h`);
+      // Cruising speed is the top speed: flights may be slower (paced), never faster.
+      if (s.flightMs < expected - 1000)
+        errors.push(`${label(s)}: flight ${s.flightMs / 1000}s is faster than ${km.toFixed(0)} km at ${route.config.cruiseKmh} km/h`);
       if (Math.abs(s.ulon - p.ulon) > 180) errors.push(`${label(s)}: leg goes the long way round`);
     }
     if (s.depart - s.utc !== s.deliveryMs) errors.push(`${label(s)}: delivery time mismatch`);
