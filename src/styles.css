@@ -650,18 +650,7 @@ body.no-3d .view-switch button[data-view='3d'] { opacity: 0.45; }
   text-shadow: 0 0 12px rgba(226, 56, 79, 0.45);
 }
 .thanks-deco { margin-top: 16px; font-size: clamp(20px, 3vw, 28px); letter-spacing: 0.2em; }
-.thanks-close {
-  margin-top: 22px;
-  padding: 10px 20px;
-  border: 1px solid var(--gold);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--gold);
-  font: 700 15px var(--font);
-  cursor: pointer;
-}
-.thanks-close:hover { background: rgba(242, 193, 78, 0.12); }
-.thanks-close:focus-visible, .thanks:focus-visible .thanks-card { outline: 3px solid var(--gold-soft); outline-offset: 3px; }
+.thanks:focus-visible .thanks-card { outline: 3px solid var(--gold-soft); outline-offset: 3px; }
 
 @keyframes thanks-in { to { opacity: 1; } }
 @keyframes thanks-card { to { opacity: 1; transform: none; } }

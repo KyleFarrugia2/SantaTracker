@@ -446,16 +446,36 @@ async function startTracker(opts: { visitor?: boolean } = {}): Promise<Tracker> 
     }
   }
 
-  // Season over: once the goodbye lap has landed, visitors get the thank-you screen.
-  // Admins with dev tools open preview it from the panel instead (Visitor view shows it too).
+  // Season over: the moment Santa lands back at the North Pole after the goodbye lap, the
+  // site fades to black and thanks everyone. Fires on the exact frame the clock passes the
+  // landing time — live (real time), or while an admin plays the goodbye run in preview.
+  // Visitors who open the site after he has landed get it straight away.
   let thanksShown = false;
+  let lastT = clock.time();
+  let wasPlaying = clock.playing;
   const maybeThanks = (): void => {
-    if (thanksShown || schedule.mode !== 'christmas' || schedule.goodbyeFromIndex == null) return;
-    if (clock.mode !== 'live' || clock.time() < schedule.end) return;
+    const t = clock.time();
+    const prev = lastT;
+    // Preview playback stops on the very tick it reaches the landing, so count last frame's play state.
+    const playing = clock.playing || wasPlaying;
+    lastT = t;
+    wasPlaying = clock.playing;
+    if (schedule.mode !== 'christmas' || schedule.goodbyeFromIndex == null) return;
+    const landed = schedule.end;
+    if (t < landed) {
+      thanksShown = false; // scrubbed back before the landing: ready to show again
+      return;
+    }
+    if (thanksShown) return;
     const body = document.body.classList;
-    if (body.contains('is-admin') && !body.contains('is-visitor-view')) return;
+    const devTools = body.contains('is-admin') && !body.contains('is-visitor-view');
+    const justLanded = prev < landed && (clock.mode === 'live' || playing);
+    const arrivedAfter = clock.mode === 'live' && !devTools;
+    if (!justLanded && !arrivedAfter) return;
     thanksShown = true;
-    showThanks(app);
+    // Admins can close it (Esc / click) to get back to their tools; visitors keep it until the
+    // season closes. Nobody sees a close button.
+    showThanks(app, devTools ? { preview: true } : {});
   };
 
   const paint = (): void => {

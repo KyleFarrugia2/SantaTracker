@@ -1,7 +1,10 @@
 import { sleighSvg } from './icons';
 
 export interface ThanksOptions {
-  /** Admin preview from the dev tools: adds a close button (and Esc) to get back. */
+  /**
+   * Admin preview from the dev tools: Esc or a click/tap anywhere closes it. There is no
+   * visible button, so the screen looks exactly as visitors see it.
+   */
   preview?: boolean;
   onClose?: () => void;
 }
@@ -56,7 +59,6 @@ export function showThanks(parent: HTMLElement, opts: ThanksOptions = {}): () =>
         <span class="thanks-wish">Happy Holidays and Happy New Year!</span>
       </p>
       <div class="thanks-deco" aria-hidden="true">🎁 ⭐ 🦌 ⭐ 🎁</div>
-      ${opts.preview ? '<button type="button" class="thanks-close">Back to dev tools</button>' : ''}
     </div>
     <div class="thanks-hills" aria-hidden="true"></div>`;
 
@@ -78,12 +80,11 @@ export function showThanks(parent: HTMLElement, opts: ThanksOptions = {}): () =>
     if (opts.preview && e.key === 'Escape') close();
     // Keep keyboard focus inside the dialog.
     if (e.key === 'Tab') {
-      const btn = el.querySelector<HTMLButtonElement>('.thanks-close');
       e.preventDefault();
-      (btn ?? el).focus();
+      el.focus();
     }
   };
   document.addEventListener('keydown', onKey);
-  el.querySelector('.thanks-close')?.addEventListener('click', close);
+  if (opts.preview) el.addEventListener('click', close);
   return close;
 }
