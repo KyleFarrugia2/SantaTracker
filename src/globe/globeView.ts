@@ -4,7 +4,7 @@ import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { BASEMAP_COLORS } from '../map/basemap';
 import { loadWorld, wrapShifts, type World } from '../map/world';
-import { isGoodbyeWaypoint } from '../route/goodbye';
+import { isGoodbyePhase, isGoodbyeWaypoint } from '../route/goodbye';
 import { distanceKm, slerp } from '../route/geo';
 import type { SantaState } from '../route/position';
 import type { Schedule } from '../route/schedule';
@@ -73,12 +73,16 @@ export class GlobeView implements TrackerView {
   private readonly nextMarker: THREE.Sprite;
   private readonly trail: Line2[];
   private readonly trailTip: Line2[];
+  /** Goodbye-only trail (world lap + skywrite) — separate so Christmas cities never redraw behind him. */
+  private readonly goodbyeTrail: Line2[];
   private readonly lineMats: LineMaterial[] = [];
   private readonly ahead: THREE.Line;
   private readonly pathPts: THREE.Vector3[] = [];
   /** Index of the first path sample of leg k (leg k flies stop k-1 -> k) and its sample count. */
   private readonly legStart: number[] = [];
   private readonly legN: number[] = [];
+  /** pathPts index at the North Pole rest (start of goodbye ink), or -1. */
+  private readonly goodbyePathBase: number;
   private readonly popup: HTMLElement;
   private readonly reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   private readonly coarse = window.matchMedia('(pointer: coarse)').matches;
@@ -179,6 +183,23 @@ export class GlobeView implements TrackerView {
     this.trail = [mkLine(PALETTE.lantern, 7, 0.22, flat), mkLine(PALETTE.lanternSoft, 2.2, 1, flat)];
     this.trailTip = [mkLine(PALETTE.lantern, 7, 0.22, [0, 0, 0, 0, 0, 0]), mkLine(PALETTE.lanternSoft, 2.2, 1, [0, 0, 0, 0, 0, 0])];
     for (const t of this.trail) t.geometry.instanceCount = 0;
+
+    const restIdx = schedule.goodbyeFromIndex != null ? schedule.goodbyeFromIndex - 1 : -1;
+    this.goodbyePathBase =
+      restIdx > 0 ? this.legStart[restIdx]! + this.legN[restIdx]! : restIdx === 0 ? 0 : -1;
+    if (this.goodbyePathBase >= 0) {
+      const goodbyeFlat = this.pathPts.slice(this.goodbyePathBase).flatMap((v) => [v.x, v.y, v.z]);
+      this.goodbyeTrail =
+        goodbyeFlat.length >= 6
+          ? [mkLine(PALETTE.lantern, 7, 0.22, goodbyeFlat), mkLine(PALETTE.lanternSoft, 2.2, 1, goodbyeFlat)]
+          : [];
+      for (const t of this.goodbyeTrail) {
+        t.geometry.instanceCount = 0;
+        t.visible = false;
+      }
+    } else {
+      this.goodbyeTrail = [];
+    }
 
     const aheadGeo = new THREE.BufferGeometry();
     const aheadMat = new THREE.LineDashedMaterial({ color: PALETTE.frost, dashSize: 0.008, gapSize: 0.01, transparent: true, opacity: 0.6 });
@@ -480,11 +501,34 @@ export class GlobeView implements TrackerView {
     const stops = this.schedule.stops;
     const last = state.lastIndex ?? -1;
     const flying = state.phase === 'flying' && state.nextIndex !== null;
+    const goodbye = isGoodbyePhase(this.schedule, state.lastIndex);
     // Trail: every finished leg, plus the part of the current leg already flown.
-    let segments = last >= 0 ? this.legStart[last] + this.legN[last] : 0;
-    if (flying) segments = this.legStart[state.nextIndex!] + Math.floor(state.legProgress * this.legN[state.nextIndex!]);
-    for (const t of this.trail) t.geometry.instanceCount = segments;
-    const tipFrom = this.pathPts[segments];
+    let segments = last >= 0 ? this.legStart[last]! + this.legN[last]! : 0;
+    if (flying) segments = this.legStart[state.nextIndex!]! + Math.floor(state.legProgress * this.legN[state.nextIndex!]!);
+
+    if (goodbye && this.goodbyePathBase >= 0 && this.goodbyeTrail.length) {
+      // Hide the Christmas city trail; only ink the world lap + Merry Christmas.
+      for (const t of this.trail) {
+        t.geometry.instanceCount = 0;
+        t.visible = false;
+      }
+      const local = Math.max(0, segments - this.goodbyePathBase);
+      for (const t of this.goodbyeTrail) {
+        t.visible = true;
+        t.geometry.instanceCount = local;
+      }
+    } else {
+      for (const t of this.goodbyeTrail) {
+        t.visible = false;
+        t.geometry.instanceCount = 0;
+      }
+      for (const t of this.trail) {
+        t.visible = true;
+        t.geometry.instanceCount = segments;
+      }
+    }
+
+    const tipFrom = this.pathPts[segments] ?? this.pathPts[this.pathPts.length - 1]!;
     toXYZ(state.lat, state.ulon, TRAIL_R, this.santaPos);
     for (const t of this.trailTip) {
       t.visible = flying;
@@ -505,11 +549,13 @@ export class GlobeView implements TrackerView {
     }
 
     // Delivered presents and remaining stop dots (both in stop order). Practice nights drop none.
+    // Goodbye phase hides city dots entirely — this is a lap + skywrite, not another tour.
     const done = last < 0 ? 0 : state.phase === 'delivering' ? last - 1 : last;
-    if (done !== this.lastDone) {
+    if (done !== this.lastDone || goodbye) {
       this.lastDone = done;
-      this.gifts.count = this.schedule.mode === 'practice' ? 0 : Math.max(0, Math.min(stops.length - 1, done + 1));
-      this.stopPoints.geometry.setDrawRange(Math.max(0, done), Infinity);
+      this.gifts.count = this.schedule.mode === 'practice' || goodbye ? 0 : Math.max(0, Math.min(stops.length - 1, done + 1));
+      if (goodbye) this.stopPoints.geometry.setDrawRange(0, 0);
+      else this.stopPoints.geometry.setDrawRange(Math.max(0, done), Infinity);
     }
     const nextStop = state.nextIndex !== null ? stops[state.nextIndex] : null;
     const next =

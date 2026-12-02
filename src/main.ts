@@ -86,6 +86,7 @@ function enterVisitorView(): void {
   url.searchParams.delete('practiceRoute');
   url.searchParams.delete('practiceDay');
   url.searchParams.delete('seek');
+  url.searchParams.delete('run');
   location.href = url.pathname + url.search + url.hash;
 }
 
@@ -100,8 +101,8 @@ function buildSeasonRuns(year: number, christmas: Schedule): SeasonRun[] {
   runs.push({
     id: 'christmas',
     kind: 'christmas',
-    label: 'Christmas Eve · official lift-off',
-    detail: `Map ${formatUtc(unlockAt)} UTC · lift-off ${formatUtc(christmas.start)} UTC`,
+    label: 'Christmas Eve · full delivery run',
+    detail: `Your full route · map ${formatUtc(unlockAt)} UTC · lift-off ${formatUtc(christmas.start)} UTC`,
     unlockAt,
     launchAt: christmas.start,
     endAt: christmas.goodbyeFromIndex != null ? christmas.stops[christmas.goodbyeFromIndex - 1]!.utc : christmas.end,
@@ -121,10 +122,26 @@ function buildSeasonRuns(year: number, christmas: Schedule): SeasonRun[] {
   return runs;
 }
 
-/** Christmas Eve route (with Dec 26 goodbye), a live practice night, or an admin practice preview. */
+/** Full Christmas Eve schedule (deliveries + Dec 26 goodbye), for admin season runs. */
+async function loadChristmasSchedule(year = resolveTripYear()): Promise<Schedule> {
+  const schedule = withGoodbyeRun(buildSchedule(await loadRoute(year)));
+  if (schedule.errors.length) console.error(`Route validation: ${schedule.errors.length} problem(s)\n` + schedule.errors.join('\n'));
+  return schedule;
+}
+
+/**
+ * Christmas Eve route (with Dec 26 goodbye), a live practice night, or an admin preview.
+ * Explicit season-run URLs (`run=christmas|goodbye`, `seek=lift|goodbye`) always load the
+ * full Christmas schedule — never the short practice loop, even during a practice window.
+ */
 async function loadLiveSchedule(): Promise<Schedule> {
   const year = resolveTripYear();
   const params = new URLSearchParams(location.search);
+  const run = params.get('run');
+  const seek = params.get('seek');
+  if (run === 'christmas' || run === 'goodbye' || seek === 'lift' || seek === 'goodbye') {
+    return loadChristmasSchedule(year);
+  }
   const practiceDay = Number(params.get('practiceDay'));
   if (Number.isInteger(practiceDay) && practiceDay > 0) {
     const night = practiceWindows(year).find((w) => w.day === practiceDay);
@@ -136,9 +153,7 @@ async function loadLiveSchedule(): Promise<Schedule> {
   }
   const practice = practiceWindowAt(Date.now(), year);
   if (practice) return buildPracticeSchedule(practice);
-  const schedule = withGoodbyeRun(buildSchedule(await loadRoute(year)));
-  if (schedule.errors.length) console.error(`Route validation: ${schedule.errors.length} problem(s)\n` + schedule.errors.join('\n'));
-  return schedule;
+  return loadChristmasSchedule(year);
 }
 
 /** Load this year's route, then build the views, the flight board and the frame loop. Runs once. */
@@ -285,10 +300,11 @@ async function startTracker(opts: { visitor?: boolean } = {}): Promise<Tracker> 
   /** Developer tools: only loaded after an admin logs in. */
   const enableDevTools = async (): Promise<void> => {
     if (devPanel) return;
-    if (!clock.isWithinLiveWindow()) clock.seek(schedule.start);
+    const bootSeek = new URLSearchParams(location.search).get('seek');
+    // Don't clobber an explicit season-run seek (lift / goodbye) by jumping to schedule.start.
+    if (!bootSeek && !clock.isWithinLiveWindow()) clock.seek(schedule.start);
     const year = resolveTripYear();
-    const christmas =
-      schedule.mode === 'christmas' ? schedule : withGoodbyeRun(buildSchedule(await loadRoute(year)));
+    const christmas = schedule.mode === 'christmas' ? schedule : await loadChristmasSchedule(year);
     const seasonRuns = buildSeasonRuns(year, christmas);
     const { DevPanel } = await import('./dev/devPanel');
     devPanel = new DevPanel(app, schedule, clock, {
@@ -303,6 +319,8 @@ async function startTracker(opts: { visitor?: boolean } = {}): Promise<Tracker> 
         const url = new URL(location.href);
         url.searchParams.delete('practiceDay');
         url.searchParams.delete('seek');
+        url.searchParams.delete('run');
+        url.searchParams.set('run', 'practice');
         url.searchParams.set('practiceRoute', String(routeIndex));
         location.href = url.toString();
       },
@@ -311,11 +329,15 @@ async function startTracker(opts: { visitor?: boolean } = {}): Promise<Tracker> 
         url.searchParams.delete('practiceRoute');
         url.searchParams.delete('practiceDay');
         url.searchParams.delete('seek');
+        url.searchParams.delete('run');
         if (run.kind === 'practice' && run.day != null) {
+          url.searchParams.set('run', 'practice');
           url.searchParams.set('practiceDay', String(run.day));
         } else if (run.kind === 'christmas') {
+          url.searchParams.set('run', 'christmas');
           url.searchParams.set('seek', 'lift');
         } else if (run.kind === 'goodbye') {
+          url.searchParams.set('run', 'goodbye');
           url.searchParams.set('seek', 'goodbye');
         }
         location.href = url.toString();
@@ -364,9 +386,17 @@ async function startTracker(opts: { visitor?: boolean } = {}): Promise<Tracker> 
 
   if (!visitor) {
     const seek = params.get('seek');
-    if (seek === 'lift') clock.seek(schedule.start);
-    else if (seek === 'goodbye' && schedule.goodbyeFromIndex != null) {
-      clock.seek(schedule.stops[schedule.goodbyeFromIndex]!.takeoff);
+    if (seek === 'lift') {
+      clock.seek(schedule.start);
+      clock.setPlaying(false);
+    } else if (seek === 'goodbye' && schedule.goodbyeFromIndex != null) {
+      // Start a few seconds into the farewell so Santa is clearly airborne on the world lap.
+      const lift = schedule.stops[schedule.goodbyeFromIndex]!.takeoff;
+      clock.seek(lift + 5_000);
+      clock.setPlaying(false);
+    } else if (params.get('run') === 'practice' || params.get('practiceDay') || params.get('practiceRoute')) {
+      // Admin opened a practice night — start at that night's lift-off, not "live" wall clock.
+      if (!clock.isWithinLiveWindow()) clock.seek(schedule.start);
     }
   }
 

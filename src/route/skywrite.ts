@@ -134,7 +134,7 @@ const GLYPHS: Record<string, Pt[][]> = {
   ],
 };
 
-function densify(stroke: Pt[], steps = 5): Pt[] {
+function densify(stroke: Pt[], steps = 2): Pt[] {
   if (stroke.length < 2) return [...stroke];
   const out: Pt[] = [stroke[0]!];
   for (let i = 1; i < stroke.length; i++) {
@@ -178,26 +178,35 @@ export interface SkywriteLayout {
   spaceDeg: number;
 }
 
+/** Pacific skywrite — two lines so “Merry Christmas” reads on the map. */
 export const MERRY_CHRISTMAS_LAYOUT: SkywriteLayout = {
-  originLon: -168,
-  originLat: 14,
-  letterWidthDeg: 5.2,
-  letterHeightDeg: 11,
-  letterGapDeg: 1.4,
-  spaceDeg: 4,
+  originLon: -150,
+  originLat: 28,
+  letterWidthDeg: 10,
+  letterHeightDeg: 16,
+  letterGapDeg: 2.5,
+  spaceDeg: 5,
+};
+
+/** Second line sits under the first (used by merryChristmasTrail). */
+const CHRISTMAS_LINE: SkywriteLayout = {
+  originLon: -160,
+  originLat: 5,
+  letterWidthDeg: 9,
+  letterHeightDeg: 14,
+  letterGapDeg: 2.2,
+  spaceDeg: 0,
 };
 
 function place(pt: Pt, lon0: number, lat0: number, w: number, h: number): LatLon {
   return { lon: lon0 + pt[0] * w, lat: lat0 + pt[1] * h };
 }
 
-/** Dense continuous lat/lon path that writes “MERRY CHRISTMAS” left→right over the Pacific. */
-export function merryChristmasTrail(layout: SkywriteLayout = MERRY_CHRISTMAS_LAYOUT): LatLon[] {
-  const text = 'MERRY CHRISTMAS';
+function writeLine(text: string, layout: SkywriteLayout, prev: LatLon | null): { pts: LatLon[]; last: LatLon | null } {
   const { originLon, originLat, letterWidthDeg: w, letterHeightDeg: h, letterGapDeg: gap, spaceDeg } = layout;
   const out: LatLon[] = [];
   let x0 = originLon;
-  let prev: LatLon | null = null;
+  let cursor = prev;
 
   for (const ch of text) {
     if (ch === ' ') {
@@ -210,29 +219,35 @@ export function merryChristmasTrail(layout: SkywriteLayout = MERRY_CHRISTMAS_LAY
       continue;
     }
     const world = local.map((p) => place(p, x0, originLat, w, h));
-    if (prev) {
-      // Short baseline connector into the next glyph.
+    if (cursor) {
       const bridge = densify(
         [
           [0, 0],
           [1, 0],
         ] as Pt[],
-        4,
+        2,
       ).map((p) => ({
-        lon: prev!.lon + (world[0]!.lon - prev!.lon) * p[0],
-        lat: prev!.lat + (world[0]!.lat - prev!.lat) * p[0],
+        lon: cursor!.lon + (world[0]!.lon - cursor!.lon) * p[0],
+        lat: cursor!.lat + (world[0]!.lat - cursor!.lat) * p[0],
       }));
       out.push(...bridge.slice(1));
     }
     out.push(...world);
-    prev = world[world.length - 1]!;
+    cursor = world[world.length - 1]!;
     x0 += w + gap;
   }
-  return out;
+  return { pts: out, last: cursor };
 }
 
-/** Equatorial-ish circumnavigation once eastward (lat held near `lapLat`). */
-export function worldLapTrail(startLon: number, lapLat: number, steps = 36): LatLon[] {
+/** Dense continuous lat/lon path that skywrites “MERRY” then “CHRISTMAS” over the Pacific. */
+export function merryChristmasTrail(layout: SkywriteLayout = MERRY_CHRISTMAS_LAYOUT): LatLon[] {
+  const merry = writeLine('MERRY', layout, null);
+  const christmas = writeLine('CHRISTMAS', CHRISTMAS_LINE, merry.last);
+  return [...merry.pts, ...christmas.pts];
+}
+
+/** One clean parallel eastward — dense so it reads as a ring, not city-to-city hops. */
+export function worldLapTrail(startLon: number, lapLat: number, steps = 72): LatLon[] {
   const out: LatLon[] = [];
   for (let i = 0; i <= steps; i++) {
     out.push({ lat: lapLat, lon: startLon + (i / steps) * 360 });

@@ -1,6 +1,6 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { isGoodbyeWaypoint } from '../route/goodbye';
+import { isGoodbyePhase, isGoodbyeWaypoint } from '../route/goodbye';
 import { distanceKm, slerp, unwrapNear } from '../route/geo';
 import { nearestCopy, type SantaState } from '../route/position';
 import type { Schedule, Stop } from '../route/schedule';
@@ -81,6 +81,7 @@ export class MapView implements TrackerView {
   private readonly giftIcon = L.divIcon({ className: 'gift-pin', html: giftSvg(), iconSize: [16, 16], iconAnchor: [8, 10] });
   private deliveredUpTo = 0;
   private lastIndexDrawn: number | null | undefined = undefined;
+  private lastGoodbyeDrawn = false;
   private lastRouteKey = '';
   private lastNext: number | null = -1;
   private follow = true;
@@ -259,8 +260,8 @@ export class MapView implements TrackerView {
     }
     this.placePole(lon);
 
-    const px = this.map.project([lat, lon], this.map.getZoom());
-    const routeKey = `${state.lastIndex}|${state.phase}|${Math.round(px.x)}|${Math.round(px.y)}|${this.map.getZoom()}`;
+    // Bucket leg progress so we don't rebuild huge polylines on every pixel (goodbye skywrite).
+    const routeKey = `${state.lastIndex}|${state.nextIndex}|${state.phase}|${Math.round(state.legProgress * 40)}|${this.map.getZoom()}`;
     if (routeKey !== this.lastRouteKey) {
       this.lastRouteKey = routeKey;
       this.drawRoute(state, lat, lon);
@@ -270,13 +271,16 @@ export class MapView implements TrackerView {
     const done = state.lastIndex === null ? 0 : state.phase === 'delivering' ? state.lastIndex - 1 : state.lastIndex;
     if (done !== this.deliveredUpTo) this.setDelivered(done);
 
-    if (state.lastIndex !== this.lastIndexDrawn) {
+    const goodbye = isGoodbyePhase(this.schedule, state.lastIndex);
+    if (state.lastIndex !== this.lastIndexDrawn || goodbye !== this.lastGoodbyeDrawn) {
       const visitedUpTo = done;
       this.stopDots.forEach((dots, i) => {
-        const hide = i <= visitedUpTo;
+        // During the goodbye lap/skywrite, hide every delivery city so it doesn't look like another tour.
+        const hide = goodbye || i <= visitedUpTo;
         dots.forEach((d) => d.setStyle(hide ? { opacity: 0, fillOpacity: 0 } : { opacity: 0.9, fillOpacity: 1 }));
       });
       this.lastIndexDrawn = state.lastIndex;
+      this.lastGoodbyeDrawn = goodbye;
     }
 
     // "Where he's going next" pin — hidden during the silent goodbye skywrite.
@@ -390,10 +394,14 @@ export class MapView implements TrackerView {
 
   private drawRoute(state: SantaState, hereLat: number, hereLon: number): void {
     const stops = this.schedule.stops;
+    const goodbyeFrom = this.schedule.goodbyeFromIndex;
+    const inGoodbye = goodbyeFrom != null && state.lastIndex != null && state.lastIndex >= goodbyeFrom - 1;
+    // Goodbye ink starts at the North Pole rest — never redraw the Christmas city tour behind him.
+    const trailFrom = inGoodbye ? this.ends[goodbyeFrom! - 1] : 0;
     let done: LL[] = [];
     let ahead: LL[] = [];
     if (state.lastIndex !== null) {
-      done = this.path.slice(0, this.ends[state.lastIndex] + 1);
+      done = this.path.slice(trailFrom, this.ends[state.lastIndex] + 1);
       const a = stops[state.lastIndex];
       const b = state.nextIndex !== null ? stops[state.nextIndex] : null;
       if (b && state.phase === 'flying') {

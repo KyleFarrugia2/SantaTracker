@@ -5,6 +5,7 @@ import './devPanel.css';
 import { PREVIEW_SPEEDS, type SimClock } from '../clock';
 import type { SantaState } from '../route/position';
 import { CATALOG } from '../data/catalog';
+import { isGoodbyeWaypoint } from '../route/goodbye';
 import { PRACTICE, PRACTICE_ROUTES, practiceWindows, type SeasonRun } from '../route/practice';
 import type { Schedule } from '../route/schedule';
 import { formatDuration, formatOffset, formatUtc } from '../route/time';
@@ -43,15 +44,24 @@ export class DevPanel {
   constructor(parent: HTMLElement, private readonly schedule: Schedule, private readonly clock: SimClock, hooks: DevPanelHooks) {
     const s = schedule;
     const r = s.report;
-    const seek = new URLSearchParams(location.search).get('seek');
+    const params = new URLSearchParams(location.search);
+    const seek = params.get('seek');
+    const run = params.get('run');
+    const practiceDayParam = Number(params.get('practiceDay'));
     const practiceNight =
-      s.mode === 'practice' ? practiceWindows(s.year).find((w) => Math.abs(w.opensAt - s.start) < 60_000) : null;
+      s.mode === 'practice'
+        ? practiceWindows(s.year).find(
+            (w) =>
+              (Number.isInteger(practiceDayParam) && w.day === practiceDayParam) ||
+              Math.abs(w.opensAt - s.start) < 60_000,
+          )
+        : null;
     const activeId =
       practiceNight != null
         ? `practice-${practiceNight.day}`
-        : seek === 'goodbye'
+        : run === 'goodbye' || seek === 'goodbye'
           ? 'goodbye'
-          : s.mode === 'christmas'
+          : s.mode === 'christmas' || run === 'christmas' || seek === 'lift'
             ? 'christmas'
             : '';
 
@@ -148,20 +158,52 @@ export class DevPanel {
     this.list = this.root.querySelector('.dev-list')!;
 
     const frag = document.createDocumentFragment();
+    let shownLap = false;
+    let shownWrite = false;
     for (const st of s.stops) {
+      // Collapse silent goodbye micro-waypoints into one lap row + one skywrite row.
+      if (isGoodbyeWaypoint(st)) {
+        if (st.area === 'Goodbye lap') {
+          if (shownLap) continue;
+          shownLap = true;
+        } else if (st.area === 'Merry Christmas') {
+          if (shownWrite) continue;
+          shownWrite = true;
+        } else {
+          continue;
+        }
+      }
       const li = document.createElement('li');
       const edge = st.role === 'origin' || st.role === 'home';
+      const goodbyeRow = isGoodbyeWaypoint(st);
       li.className = 'dev-row' + (st.role === 'regional' ? ' is-regional' : '') + (edge ? ' is-origin' : '');
       li.tabIndex = 0;
       li.dataset.index = String(st.index);
-      const tag = st.role === 'origin' ? 'launch' : st.role === 'home' ? 'home' : st.role === 'regional' ? 'regional' : st.role === 'territory' ? 'territory' : '';
-      const near = !edge && Math.abs(st.minutesFromTarget) <= r.nearTargetMinutes;
+      const tag = goodbyeRow
+        ? st.area === 'Merry Christmas'
+          ? 'skywrite'
+          : 'world lap'
+        : st.role === 'origin'
+          ? 'launch'
+          : st.role === 'home'
+            ? 'home'
+            : st.role === 'regional'
+              ? 'regional'
+              : st.role === 'territory'
+                ? 'territory'
+                : '';
+      const near = !edge && !goodbyeRow && Math.abs(st.minutesFromTarget) <= r.nearTargetMinutes;
+      const city = goodbyeRow
+        ? st.area === 'Merry Christmas'
+          ? 'Merry Christmas (trail only)'
+          : 'Once around the world (no stops)'
+        : st.city;
       li.innerHTML = `
         <span class="c-num">${st.index}</span>
-        <span class="c-stop"><span class="c-city">${escapeHtml(st.city)}</span><span class="c-country">${escapeHtml(st.country)}${tag ? ` <em>${tag}</em>` : ''}</span></span>
-        <span class="c-local${near ? ' is-near' : ''}" title="${edge ? '' : `${st.minutesFromTarget >= 0 ? '+' : ''}${st.minutesFromTarget} min from 23:10 · ${formatOffset(st.utcOffset)}`}">${edge ? '—' : st.localArrival.slice(0, 5)}</span>
+        <span class="c-stop"><span class="c-city">${escapeHtml(city)}</span><span class="c-country">${escapeHtml(goodbyeRow ? '' : st.country)}${tag ? ` <em>${tag}</em>` : ''}</span></span>
+        <span class="c-local${near ? ' is-near' : ''}" title="${edge || goodbyeRow ? '' : `${st.minutesFromTarget >= 0 ? '+' : ''}${st.minutesFromTarget} min from 23:10 · ${formatOffset(st.utcOffset)}`}">${edge || goodbyeRow ? '—' : st.localArrival.slice(0, 5)}</span>
         <span class="c-off">${st.index ? formatDuration(st.flightMs) : '—'}</span>
-        <span class="c-del">${edge ? '—' : st.deliverySeconds + 's'}</span>
+        <span class="c-del">${edge || goodbyeRow ? '—' : st.deliverySeconds + 's'}</span>
         <span class="c-utc">${formatUtc(st.utc)}</span>`;
       this.rows.push(li);
       frag.appendChild(li);

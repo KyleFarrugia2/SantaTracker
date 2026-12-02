@@ -16,11 +16,11 @@ export const GOODBYE = {
   minute: 0,
   timeZone: 'Europe/Paris',
   /** Fast circumnavigation. */
-  lapCruiseKmh: 28_000,
+  lapCruiseKmh: 32_000,
   /** Slower so the skywrite can be followed. */
-  writeCruiseKmh: 9_000,
-  /** Latitude of the world lap. */
-  lapLat: 22,
+  writeCruiseKmh: 12_000,
+  /** Latitude of the world lap (open ocean band — not a city tour). */
+  lapLat: 12,
 } as const;
 
 export type GoodbyeArea = 'Goodbye lap' | 'Merry Christmas' | 'Goodbye run';
@@ -47,6 +47,10 @@ type Wp = {
   cruiseKmh: number;
 };
 
+function wrapLon(lon: number): number {
+  return ((((lon + 180) % 360) + 360) % 360) - 180;
+}
+
 /**
  * Extend a Christmas delivery schedule with a Dec 26 world goodbye run.
  * The existing North Pole landing becomes a rest stop; the true final home
@@ -62,24 +66,28 @@ export function withGoodbyeRun(schedule: Schedule): Schedule {
 
   const goodbyeStart = zonedToUtc(schedule.year, 12, GOODBYE.day, GOODBYE.hour, GOODBYE.minute, GOODBYE.timeZone);
 
+  // Reset pole longitude for the farewell — Christmas unwrap can sit many worlds west
+  // (−500°+), which made the goodbye trail draw off-map / look broken.
+  const poleLon = wrapLon(origin.lon);
   rest.role = 'regional';
   rest.id = 'north-pole-rest';
   rest.city = origin.city;
   rest.country = origin.country;
+  rest.lat = origin.lat;
+  rest.lon = poleLon;
+  rest.ulon = poleLon;
   rest.deliveryMs = 0;
   rest.deliverySeconds = 0;
   rest.depart = rest.utc;
   rest.served = 0;
 
   const goodbyeFromIndex = stops.length;
-  const lapStartLon = rest.lon || 0;
-  const lap = worldLapTrail(lapStartLon, GOODBYE.lapLat, 48);
+  // Drop onto the lap latitude on the pole meridian, then one clear eastward ring.
+  const lapStartLon = poleLon;
+  const lap = worldLapTrail(lapStartLon, GOODBYE.lapLat, 36);
   const message = merryChristmasTrail();
 
   const extra: Wp[] = [];
-  // Descend from the pole onto the lap latitude, then once around the world.
-  // Keep lap longitudes continuous (past ±180) so the eastward circumnavigation
-  // does not collapse to a short westward hop.
   for (let i = 0; i < lap.length; i++) {
     const p = lap[i]!;
     extra.push({
@@ -94,7 +102,6 @@ export function withGoodbyeRun(schedule: Schedule): Schedule {
       cruiseKmh: GOODBYE.lapCruiseKmh,
     });
   }
-  // Continuous skywrite — no country stops, only trail waypoints.
   for (let i = 0; i < message.length; i++) {
     const p = message[i]!;
     extra.push({
@@ -114,25 +121,24 @@ export function withGoodbyeRun(schedule: Schedule): Schedule {
     city: origin.city,
     country: origin.country,
     lat: origin.lat,
-    lon: origin.lon,
+    lon: poleLon,
     timeZone: origin.timeZone,
     role: 'home',
     cruiseKmh: GOODBYE.lapCruiseKmh,
   });
 
   let ready = Math.max(rest.depart, goodbyeStart);
-  let prev = rest;
-  let prevUlon = rest.ulon;
+  let prevUlon = poleLon;
 
   for (const w of extra) {
-    const flightKm = distanceKm(prev, w);
+    // Keep lon continuous (may exceed ±180) so great-circle slerp flies the eastward
+    // lap instead of snapping the short way across the date line.
+    const ulon = unwrapNear(w.lon, prevUlon);
+    const flightKm = distanceKm({ lat: stops[stops.length - 1]!.lat, lon: prevUlon }, { lat: w.lat, lon: ulon });
     const cruise = w.cruiseKmh;
-    const flightMs = Math.max(1_000, Math.round((flightKm / cruise) * 3600) * 1000);
+    const flightMs = Math.max(2_000, Math.round((flightKm / cruise) * 3600) * 1000);
     const takeoff = ready;
     const utc = takeoff + flightMs;
-    const deliveryMs = 0; // never stops at countries — continuous flight
-    const depart = utc;
-    const ulon = unwrapNear(w.lon, prevUlon);
     prevUlon = ulon;
     stops.push({
       index: stops.length,
@@ -142,14 +148,14 @@ export function withGoodbyeRun(schedule: Schedule): Schedule {
       role: w.role,
       area: w.area,
       lat: w.lat,
-      lon: w.lon,
+      lon: ulon,
       timeZone: w.timeZone,
       utcOffset: offsetMinutes(utc, w.timeZone),
       takeoff,
       utc,
-      depart,
+      depart: utc,
       flightMs,
-      deliveryMs,
+      deliveryMs: 0,
       flightKm,
       flightSeconds: Math.round(flightMs / 1000),
       deliverySeconds: 0,
@@ -162,8 +168,7 @@ export function withGoodbyeRun(schedule: Schedule): Schedule {
       minutesFromTarget: 0,
       inWindow: true,
     });
-    ready = depart;
-    prev = stops[stops.length - 1]!;
+    ready = utc;
   }
 
   return {

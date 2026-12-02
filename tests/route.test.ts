@@ -346,17 +346,23 @@ describe('goodbye run', () => {
     const rest = sched.stops[sched.goodbyeFromIndex! - 1];
     expect(rest.id).toBe('north-pole-rest');
     expect(rest.lat).toBe(90);
+    expect(rest.ulon).toBeGreaterThan(-180);
+    expect(rest.ulon).toBeLessThanOrEqual(180);
     const launch = zonedToUtc(2026, 12, GOODBYE.day, GOODBYE.hour, GOODBYE.minute, GOODBYE.timeZone);
     const waiting = santaStateAt(sched, rest.utc + 60_000);
     expect(waiting.phase).toBe('waiting');
     expect(waiting.departsAt).toBe(launch);
     const flying = santaStateAt(sched, launch + 10 * 60_000);
     expect(flying.phase).toBe('flying');
+    expect(flying.lat).toBeLessThan(90);
     const goodbye = sched.stops.slice(sched.goodbyeFromIndex!);
     expect(goodbye.some((s) => s.area === 'Goodbye lap')).toBe(true);
     expect(goodbye.some((s) => s.area === 'Merry Christmas')).toBe(true);
     expect(goodbye.filter((s) => s.role !== 'home').every((s) => s.deliveryMs === 0)).toBe(true);
     expect(goodbye.filter((s) => s.role !== 'home').every((s) => !s.country)).toBe(true);
+    // Eastward lap must keep unwrapped longitude climbing (not snap west across the date line).
+    const lap = goodbye.filter((s) => s.area === 'Goodbye lap');
+    expect(lap[lap.length - 1]!.ulon - lap[0]!.ulon).toBeGreaterThan(300);
     expect(sched.stops[sched.stops.length - 1].role).toBe('home');
     expect(santaStateAt(sched, sched.end).phase).toBe('complete');
   });
