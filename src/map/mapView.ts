@@ -73,6 +73,66 @@ function legSamples(a: Stop, b: Stop, upTo = 1): LL[] {
   return out;
 }
 
+/** Mercator y in degree units (same scale as longitude), so curves are shaped on screen. */
+const mercY = (lat: number) => (Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 180) / Math.PI;
+const mercLat = (y: number) => (360 / Math.PI) * Math.atan(Math.exp((y * Math.PI) / 180)) - 90;
+const TOP_Y = mercY(MAP_MAX_LAT);
+const POLE_CURVE_SAMPLES = 48;
+
+/** A leg between the North Pole and a town (either way). */
+function isPoleLeg(a: Stop, b: Stop): boolean {
+  return isPoleStop(a) !== isPoleStop(b);
+}
+
+/**
+ * Where the North Pole label sits: midway between the longitudes Santa really uses to leave
+ * and to come back, so both curved pole legs meet it from nearby.
+ */
+function poleLabelLon(stops: Stop[]): number {
+  if (stops.length < 2) return stops[0]?.ulon ?? 0;
+  const out = poleEndpoint(stops[0]!, stops[1]!)[1];
+  const back = stops.findIndex((s, i) => i > 1 && isPoleStop(s));
+  return back < 0 ? out : (out + unwrapNear(poleEndpoint(stops[back]!, stops[back - 1]!)[1], out)) / 2;
+}
+
+/**
+ * Pole leg on the flat map: a smooth arc from the North Pole label down to the town (or back),
+ * instead of a ruler-straight vertical line. Shaped in Mercator space so it looks curved on
+ * screen; it bows sideways/southward and never rises above the top edge.
+ */
+function poleCurve(a: Stop, b: Stop, poleLon: number, f: number): LL {
+  const outbound = isPoleStop(a);
+  const town = outbound ? b : a;
+  const pinLon = nearestCopy(poleLon, town.ulon);
+  const townPt = { x: town.ulon, y: mercY(town.lat) };
+  const pinPt = { x: pinLon, y: TOP_Y };
+  const p0 = outbound ? pinPt : townPt;
+  const p2 = outbound ? townPt : pinPt;
+  const dx = p2.x - p0.x;
+  const dy = p2.y - p0.y;
+  const len = Math.hypot(dx, dy) || 1;
+  let nx = -dy / len;
+  let ny = dx / len;
+  if (Math.abs(ny) < 0.3) {
+    // Mostly north-south: leave the pole swinging east, come home swinging in from the west.
+    const want = outbound ? 1 : -1;
+    if (Math.sign(nx) !== want) {
+      nx = -nx;
+      ny = -ny;
+    }
+  } else if (ny > 0) {
+    nx = -nx;
+    ny = -ny;
+  }
+  const bow = Math.max(6, 0.28 * len);
+  const c = { x: (p0.x + p2.x) / 2 + nx * bow, y: Math.min(TOP_Y, (p0.y + p2.y) / 2 + ny * bow) };
+  const t = Math.max(0, Math.min(1, f));
+  const u = 1 - t;
+  const x = u * u * p0.x + 2 * u * t * c.x + t * t * p2.x;
+  const y = Math.min(TOP_Y, u * u * p0.y + 2 * u * t * c.y + t * t * p2.y);
+  return [mercLat(y), x];
+}
+
 export class MapView implements TrackerView {
   readonly kind = '2d' as const;
   readonly map: L.Map;
@@ -104,7 +164,8 @@ export class MapView implements TrackerView {
   constructor(private readonly container: HTMLElement, private readonly schedule: Schedule) {
     const stops = schedule.stops;
     const first = stops[0];
-    const start = stopPoint(first, stops[1] ?? first);
+    this.poleLon = poleLabelLon(stops);
+    const start = this.endPoint(first, stops[1] ?? first);
     this.map = L.map(container, {
       center: start,
       zoom: 3,
@@ -135,7 +196,7 @@ export class MapView implements TrackerView {
       } else if (isGoodbyeNoInkLeg(a, b)) {
         // Climb home: no new points (keeps the trail on the parallel).
       } else {
-        this.path.push(...legSamples(a, b));
+        this.path.push(...this.legPts(a, b));
       }
       this.ends.push(this.path.length - 1);
     }
@@ -398,24 +459,31 @@ export class MapView implements TrackerView {
   }
 
   /**
-   * The North Pole is a fixed place. On a flat map it is the whole top edge, and Santa leaves
-   * it above his first town and comes back above his last one, so the label sits midway
-   * between those two points (on the world copy nearest the view). It never moves with Santa.
+   * The North Pole is a fixed place: one label on the top edge (on the world copy nearest the
+   * view). Santa's curved pole legs start and end exactly on it; it never moves with him.
    */
-  private poleLon: number | null = null;
+  private readonly poleLon: number;
 
   private placePole(): void {
-    if (this.poleLon === null) {
-      const stops = this.schedule.stops;
-      let lon = stops[0]!.ulon;
-      if (stops.length > 1) {
-        const out = poleEndpoint(stops[0]!, stops[1]!)[1];
-        const back = stops.findIndex((s, i) => i > 1 && isPoleStop(s));
-        lon = back < 0 ? out : (out + unwrapNear(poleEndpoint(stops[back]!, stops[back - 1]!)[1], out)) / 2;
-      }
-      this.poleLon = lon;
-    }
     this.polePin.setLatLng([MAP_MAX_LAT, nearestCopy(this.poleLon, this.map.getCenter().lng)]);
+  }
+
+  /** A stop as drawn on the flat map; the North Pole is the label's spot. */
+  private endPoint(s: Stop, toward: Stop): LL {
+    if (isPoleStop(s) && !isPoleStop(toward)) return [MAP_MAX_LAT, nearestCopy(this.poleLon, toward.ulon)];
+    return stopPoint(s, toward);
+  }
+
+  /** Points along a leg (excluding its start) up to fraction upTo; pole legs are curved. */
+  private legPts(a: Stop, b: Stop, upTo = 1): LL[] {
+    if (!isPoleLeg(a, b)) return legSamples(a, b, upTo);
+    const out: LL[] = [];
+    for (let j = 1; j <= POLE_CURVE_SAMPLES; j++) {
+      const f = j / POLE_CURVE_SAMPLES;
+      if (f > upTo) break;
+      out.push(poleCurve(a, b, this.poleLon, f));
+    }
+    return out;
   }
 
   /**
@@ -425,6 +493,16 @@ export class MapView implements TrackerView {
    */
   private displayPos(state: SantaState): LL {
     const center = this.map.getCenter().lng;
+    const stops = this.schedule.stops;
+    const a0 = state.lastIndex === null ? null : stops[state.lastIndex]!;
+    const b0 = state.nextIndex === null ? null : stops[state.nextIndex]!;
+    if (a0 && b0 && state.phase === 'flying' && isPoleLeg(a0, b0)) {
+      const [la, lo] = poleCurve(a0, b0, this.poleLon, state.legProgress);
+      return [la, nearestCopy(lo, center)];
+    }
+    // At the North Pole (before lift-off, between runs, back home): on the label.
+    const here = a0 ?? stops[0]!;
+    if (isPoleStop(here) && state.phase !== 'flying') return [MAP_MAX_LAT, nearestCopy(this.poleLon, center)];
     const goodbye = isGoodbyePhase(this.schedule, state.lastIndex);
     if (goodbye && state.phase === 'flying') {
       return [clampLat(state.lat), nearestCopy(state.ulon, center)];
@@ -432,7 +510,6 @@ export class MapView implements TrackerView {
     if (state.lat <= MAP_MAX_LAT) {
       return [state.lat, nearestCopy(state.ulon, center)];
     }
-    const stops = this.schedule.stops;
     if (state.phase === 'flying' && state.lastIndex != null && state.nextIndex != null) {
       const p = slerp(stops[state.lastIndex]!, stops[state.nextIndex]!, Math.max(state.legProgress, 0.02));
       return [MAP_MAX_LAT, nearestCopy(unwrapNear(p.lon, state.ulon), center)];
@@ -453,7 +530,7 @@ export class MapView implements TrackerView {
     let ahead: LL[] = [];
 
     if (state.lastIndex === null) {
-      ahead = [stopPoint(stops[0]!, stops[1]!), ...legSamples(stops[0]!, stops[1]!)];
+      ahead = [this.endPoint(stops[0]!, stops[1]!), ...this.legPts(stops[0]!, stops[1]!)];
     } else {
       const a = stops[state.lastIndex]!;
       const b = state.nextIndex !== null ? stops[state.nextIndex]! : null;
@@ -467,13 +544,13 @@ export class MapView implements TrackerView {
       } else {
         done = this.path.slice(trailFrom, this.ends[state.lastIndex]! + 1);
         if (b && state.phase === 'flying' && !goingHome) {
-          done.push(...legSamples(a, b, state.legProgress));
-          const ref = done.length ? done[done.length - 1]![1] : stopPoint(a, b)[1];
+          done.push(...this.legPts(a, b, state.legProgress));
+          const ref = done.length ? done[done.length - 1]![1] : this.endPoint(a, b)[1];
           const here: LL = [hereLat, nearestCopy(hereLon, ref)];
           done.push(here);
-          ahead = [here, ...legSamples(a, b).filter((_, j, arr) => (j + 1) / arr.length > state.legProgress)];
+          ahead = [here, ...this.legPts(a, b).filter((_, j, arr) => (j + 1) / arr.length > state.legProgress)];
         } else if (b && !goingHome) {
-          ahead = [stopPoint(a, b), ...legSamples(a, b)];
+          ahead = [this.endPoint(a, b), ...this.legPts(a, b)];
         }
       }
     }
