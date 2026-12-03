@@ -140,7 +140,7 @@ export class DevPanel {
                 </div>
                 <p>${escapeHtml(route.blurb)}</p>
                 <p class="dev-practice-path">${escapeHtml(cities)}</p>
-                <p class="dev-practice-nights">Nights: ${nights || '—'} · map unlocks ${PRACTICE.unlockHoursBefore}h before ${PRACTICE.startHour}:00 CET · ${PRACTICE.durationHours}h flight</p>
+                <p class="dev-practice-nights">Nights: ${nights || '—'} · each town ~midnight local (22:00–05:00) · map unlocks ${PRACTICE.unlockHoursBefore}h before lift-off</p>
               </li>`;
             }).join('')}
           </ol>

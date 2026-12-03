@@ -170,8 +170,7 @@ export class MapView implements TrackerView {
       this.stopDots.push(dots);
     });
 
-    // North Pole is the whole top edge of a 2D map — pin one label to the view centre
-    // longitude so it doesn't sit stuck on the origin meridian (± copies) at the sides.
+    // North Pole label: one fixed spot on the top edge (see placePole).
     this.polePin = L.marker([87, first.ulon], {
       icon: L.divIcon({
         className: 'pole-pin',
@@ -280,7 +279,6 @@ export class MapView implements TrackerView {
         this.lastFollowTarget = target;
       }
     }
-    this.placePole(lon);
 
     // Bucket leg progress so we don't rebuild huge polylines on every pixel (goodbye skywrite).
     const routeKey = `${state.lastIndex}|${state.nextIndex}|${state.phase}|${Math.round(state.legProgress * 40)}|${this.map.getZoom()}`;
@@ -399,10 +397,25 @@ export class MapView implements TrackerView {
     }
   }
 
-  /** Keep the North Pole label on the top edge under the current view (not on ±180 copies of origin lon). */
-  private placePole(preferLon?: number): void {
-    const lng = preferLon ?? this.map.getCenter().lng;
-    this.polePin.setLatLng([MAP_MAX_LAT, lng]);
+  /**
+   * The North Pole is a fixed place. On a flat map it is the whole top edge, and Santa leaves
+   * it above his first town and comes back above his last one, so the label sits midway
+   * between those two points (on the world copy nearest the view). It never moves with Santa.
+   */
+  private poleLon: number | null = null;
+
+  private placePole(): void {
+    if (this.poleLon === null) {
+      const stops = this.schedule.stops;
+      let lon = stops[0]!.ulon;
+      if (stops.length > 1) {
+        const out = poleEndpoint(stops[0]!, stops[1]!)[1];
+        const back = stops.findIndex((s, i) => i > 1 && isPoleStop(s));
+        lon = back < 0 ? out : (out + unwrapNear(poleEndpoint(stops[back]!, stops[back - 1]!)[1], out)) / 2;
+      }
+      this.poleLon = lon;
+    }
+    this.polePin.setLatLng([MAP_MAX_LAT, nearestCopy(this.poleLon, this.map.getCenter().lng)]);
   }
 
   /**

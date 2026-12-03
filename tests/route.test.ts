@@ -283,10 +283,12 @@ describe('yearly season', () => {
     for (const year of [2026, 2027, 2028, 2030]) {
       const xmasOpen = Date.UTC(year, 11, 23, 22, 59); // 23:59 CET
       const xmasClose = Date.UTC(year, 11, 28, 11, 0);
-      const firstLaunch = Date.UTC(year, 11, 1, 21, 0); // Dec 1 22:00 CET
+      // Practice nights are timed for each circuit's own night (see practice.ts).
+      const nights = practiceWindows(year);
+      const firstLaunch = nights[0]!.opensAt;
       const firstUnlock = firstLaunch - 5 * 3600_000; // 5 hours before launch
-      // After the Dec 19 night ends (04:00 CET on the 20th), only the unlock countdown remains.
-      const afterPractice = Date.UTC(year, 11, 20, 3, 0);
+      // After the Dec 19 night lands, only the unlock countdown remains.
+      const afterPractice = Math.max(nights.at(-1)!.closesAt, Date.UTC(year, 11, 19, 23, 0));
 
       expect(seasonFor(Date.UTC(year, 0, 1))).toMatchObject({
         year,
@@ -319,17 +321,53 @@ describe('december practice runs', () => {
     const windows = practiceWindows(2026);
     expect(windows.map((w) => w.day)).toEqual([...PRACTICE.days]);
     expect(windows.map((w) => w.routeIndex)).toEqual(windows.map((_, i) => i % 5));
-    const lastPracticeEnd = Date.UTC(2026, 11, 20, 3, 0); // Dec 20 04:00 CET
-    for (const w of windows) {
+    for (const [i, w] of windows.entries()) {
       expect(w.unlockAt).toBe(w.opensAt - PRACTICE.unlockHoursBefore * 3_600_000);
-      expect(w.closesAt).toBeLessThanOrEqual(lastPracticeEnd);
+      if (i > 0) expect(w.unlockAt).toBeGreaterThan(windows[i - 1]!.closesAt); // nights never overlap
       const sched = buildPracticeSchedule(w);
       expect(sched.practiceRouteIndex).toBe(w.routeIndex);
       expect(sched.practiceLabel).toBe(PRACTICE_ROUTES[w.routeIndex].name);
+      expect(sched.start).toBe(w.opensAt);
       expect(santaStateAt(sched, w.unlockAt + 60_000).phase).toBe('prelaunch');
-      const samples = [5, 60, 180, 300].map((min) => santaStateAt(sched, w.opensAt + min * 60_000));
+      const samples = [5, 60, 120].map((min) => santaStateAt(sched, w.opensAt + min * 60_000));
       expect(samples.some((s) => s.phase === 'flying')).toBe(true);
       for (const s of samples) expect(s.lat).toBeGreaterThan(50);
+    }
+  });
+
+  it('flies at night: every town is reached between 22:00 and 05:00 local, mostly near midnight', () => {
+    for (const w of practiceWindows(2026)) {
+      const sched = buildPracticeSchedule(w);
+      const towns = sched.stops.filter((s) => s.role !== 'origin' && s.role !== 'home');
+      for (const s of towns) {
+        const l = localParts(s.utc, s.timeZone);
+        const mins = l.hour * 60 + l.minute;
+        const night = mins >= 22 * 60 || mins < 5 * 60;
+        expect(night, `${PRACTICE_ROUTES[w.routeIndex].name}: ${s.city} at ${s.localArrival} local`).toBe(true);
+        expect(s.localArrival.slice(0, 5)).toBe(`${String(l.hour).padStart(2, '0')}:${String(l.minute).padStart(2, '0')}`);
+      }
+      const nearMidnight = towns.filter((s) => {
+        const l = localParts(s.utc, s.timeZone);
+        const m = l.hour * 60 + l.minute;
+        return m >= 23 * 60 || m <= 2 * 60;
+      });
+      expect(nearMidnight.length / towns.length).toBeGreaterThanOrEqual(0.5);
+    }
+  });
+
+  it('never parks: short sleigh checks, each flight starts as the check ends, never above cruise', () => {
+    for (const w of practiceWindows(2026).slice(0, 5)) {
+      const sched = buildPracticeSchedule(w);
+      for (let k = 1; k < sched.stops.length; k++) {
+        const a = sched.stops[k - 1]!;
+        const b = sched.stops[k]!;
+        expect(b.takeoff).toBe(a.depart);
+        expect(b.deliveryMs).toBeLessThanOrEqual(30_000);
+        expect(b.flightMs).toBeGreaterThanOrEqual((distanceKm(a, b) / PRACTICE.cruiseKmh) * 3_600_000 - 1000);
+      }
+      // The pole is a fixed place: launch and landing are both the North Pole at lat 90.
+      expect(sched.stops[0]).toMatchObject({ role: 'origin', lat: 90 });
+      expect(sched.stops.at(-1)).toMatchObject({ role: 'home', lat: 90 });
     }
   });
 
@@ -337,8 +375,6 @@ describe('december practice runs', () => {
     for (const w of practiceWindows(2026).slice(0, 5)) {
       const sched = buildPracticeSchedule(w);
       expect(sched.end).toBe(w.closesAt);
-      expect(sched.stops[0].role).toBe('origin');
-      expect(sched.stops[sched.stops.length - 1].role).toBe('home');
       const done = santaStateAt(sched, sched.end);
       expect(done.phase).toBe('complete');
       expect(done.lat).toBe(90);
